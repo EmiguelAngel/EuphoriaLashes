@@ -115,6 +115,51 @@ export function getProductCategory(p: Product): string {
 
 export const classifyProductCategory = getProductCategory
 
+const referenceCollator = new Intl.Collator('es', { numeric: true, sensitivity: 'base' })
+const REF_NUMBER_RE = /(?:\bref(?:erencia)?\.?\s*#?|#)\s*(\d+)/i
+
+export function extractProductRefNumber(name: string): number | null {
+  const match = REF_NUMBER_RE.exec(name)
+  return match ? Number.parseInt(match[1], 10) : null
+}
+
+/**
+ * Ordena productos agrupándolos por categoría/modelo (según el orden de pestañas)
+ * y luego por número de referencia / nombre natural, evitando que nuevas
+ * referencias queden regadas al principio por fecha de creación.
+ */
+export function sortProducts(products: readonly Product[], categories: readonly Category[]): Product[] {
+  const categoryRank = new Map<string, number>()
+  categories.forEach((c, index) => {
+    categoryRank.set(c.id, index)
+  })
+
+  return [...products].sort((a, b) => {
+    const catA = getProductCategory(a)
+    const catB = getProductCategory(b)
+
+    const rankA = categoryRank.get(catA) ?? Number.MAX_SAFE_INTEGER
+    const rankB = categoryRank.get(catB) ?? Number.MAX_SAFE_INTEGER
+    if (rankA !== rankB) return rankA - rankB
+
+    const catCmp = referenceCollator.compare(catA, catB)
+    if (catCmp !== 0) return catCmp
+
+    const refA = extractProductRefNumber(a.name)
+    const refB = extractProductRefNumber(b.name)
+    if (refA !== null && refB !== null) {
+      if (refA !== refB) return refA - refB
+    } else if (refA !== null || refB !== null) {
+      return refA !== null ? -1 : 1
+    }
+
+    const nameCmp = referenceCollator.compare(a.name, b.name)
+    if (nameCmp !== 0) return nameCmp
+
+    return a.created_at.localeCompare(b.created_at)
+  })
+}
+
 /**
  * Obtiene metadatos visuales para cualquier ID de categoría (estática o dinámica)
  */

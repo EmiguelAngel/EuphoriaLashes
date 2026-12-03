@@ -19,7 +19,7 @@ import type { Category, Product, ProductInsert } from '../lib/types'
 import { clearAdminToken } from '../lib/auth'
 import { uploadProductImage } from '../lib/upload'
 import { productImageSrc } from '../lib/imageUrl'
-import { DEFAULT_CATEGORIES, getProductCategory, getProductModelBadge } from '../lib/categories'
+import { DEFAULT_CATEGORIES, getProductCategory, getProductModelBadge, sortProducts } from '../lib/categories'
 import { formatPrice } from '../lib/format'
 
 const OptionalTextToNull = z
@@ -140,9 +140,10 @@ export function AdminPage() {
   }, [categories])
 
   const rows = useMemo(() => {
-    if (catFilter === 'all') return products
-    return products.filter((p) => getProductCategory(p) === catFilter)
-  }, [products, catFilter])
+    const filtered =
+      catFilter === 'all' ? products : products.filter((p) => getProductCategory(p) === catFilter)
+    return sortProducts(filtered, allCategories)
+  }, [products, allCategories, catFilter])
 
   function openCreate() {
     setEditing(null)
@@ -287,12 +288,12 @@ export function AdminPage() {
     <div className="min-h-dvh bg-[color:var(--el-bg)]">
       {/* Header Admin */}
       <header className="border-b border-black/5 bg-white/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
           <div className="flex items-center gap-3">
             <img
               src="/assets/logo.png"
               alt="Euphoria Lashes"
-              className="h-10 w-10 rounded-full object-cover shadow-sm ring-2 ring-rose-200/80"
+              className="h-10 w-10 shrink-0 rounded-full object-cover shadow-sm ring-2 ring-rose-200/80"
             />
             <div className="leading-tight">
               <div className="text-sm font-bold tracking-tight text-neutral-900 font-serif-luxury">
@@ -302,7 +303,7 @@ export function AdminPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/"
               className="inline-flex items-center gap-1.5 rounded-xl border border-black/10 bg-white px-3.5 py-2 text-xs font-semibold text-neutral-800 shadow-sm transition hover:bg-black/5"

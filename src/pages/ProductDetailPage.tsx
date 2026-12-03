@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { getProduct, listProducts, subscribeProducts } from '../lib/products'
 import type { Product } from '../lib/types'
 import { productImageSrc } from '../lib/imageUrl'
-import { getProductCategory, getCategoryMeta, getProductModelBadge } from '../lib/categories'
+import { getProductCategory, getCategoryMeta, getProductModelBadge, sortProducts } from '../lib/categories'
 import { formatPrice } from '../lib/format'
 import { getProductWhatsAppUrl } from '../lib/whatsapp'
 import { Footer } from '../components/Footer'
@@ -84,9 +84,8 @@ export function ProductDetailPage() {
   // Otros productos de la misma sección
   const relatedProducts = useMemo(() => {
     if (!product) return []
-    return allProducts
-      .filter((p) => p.id !== product.id && getProductCategory(p) === category)
-      .slice(0, 4)
+    const sameCategory = allProducts.filter((p) => p.id !== product.id && getProductCategory(p) === category)
+    return sortProducts(sameCategory, []).slice(0, 4)
   }, [allProducts, product, category])
 
   const mainSrc = gallery[active] ?? null
@@ -120,7 +119,7 @@ export function ProductDetailPage() {
               )}
             </button>
 
-            <span className="rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-[color:var(--el-primary-strong)]">
+            <span className="max-w-[140px] truncate rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-[color:var(--el-primary-strong)] sm:max-w-none">
               {categoryMeta.shortName}
             </span>
           </div>
