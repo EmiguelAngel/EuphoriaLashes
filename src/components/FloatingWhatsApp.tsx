@@ -10,7 +10,7 @@ export function FloatingWhatsApp() {
         href={url}
         target="_blank"
         rel="noopener noreferrer"
-        className="group flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-3 text-white shadow-lg shadow-emerald-500/25 transition-all duration-200 hover:scale-105 hover:bg-[#20ba5a] hover:shadow-xl active:scale-95"
+        className="pulse-ring group flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-3 text-white shadow-lg shadow-emerald-500/25 transition-all duration-200 hover:scale-105 hover:bg-[#20ba5a] hover:shadow-xl active:scale-95"
       >
         <MessageCircle className="h-5 w-5 fill-current" />
         <span className="text-xs font-bold tracking-wide">

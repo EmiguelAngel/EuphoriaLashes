@@ -18,6 +18,8 @@ import {
 import { ProductCard } from '../components/ProductCard'
 import { CategoryBar } from '../components/CategoryBar'
 import { Footer } from '../components/Footer'
+import { Hero } from '../components/Hero'
+import { Ticker } from '../components/Ticker'
 import { FloatingWhatsApp } from '../components/FloatingWhatsApp'
 import { useCart } from '../lib/cart'
 
@@ -176,7 +178,11 @@ export function HomePage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+      {/* La portada se oculta al buscar para que los resultados queden a la vista */}
+      {!query && <Hero products={products} />}
+      <Ticker items={categories.filter((c) => countsByCategory[c.id]).map((c) => c.name)} />
+
+      <main id="catalogo" className="mx-auto max-w-7xl scroll-mt-32 px-4 py-6 sm:px-6 sm:py-8">
         {/* FILA DE CATEGORÍAS EN TARJETAS PASTEL (Inspirada exactamente en la referencia) */}
         <section aria-label="Categorías de pestañas" className="mb-8">
           <CategoryBar
@@ -188,21 +194,14 @@ export function HomePage() {
           />
         </section>
 
-        {/* TÍTULO PRINCIPAL Y PRESENTACIÓN LIMPIA (Estilo "OUR PRODUCTS" de la imagen) */}
-        <div key={activeCategory} className="mb-8 animate-enter text-center">
-          <span className="text-[11px] font-bold uppercase tracking-widest text-[#ba4f78]">
-            {activeCategoryMeta ? activeCategoryMeta.name : 'Catálogo Completo'}
-          </span>
-          <h1 className="mt-1 text-2xl font-black tracking-tight text-neutral-900 sm:text-3xl font-serif-luxury">
-            NUESTRAS PESTAÑAS
-          </h1>
-          <p className="mx-auto mt-2 max-w-lg text-xs leading-relaxed text-neutral-600 sm:text-sm">
-            {activeCategoryMeta
-              ? activeCategoryMeta.description
-              : 'Selecciona tu modelo favorito y haz tu pedido directo a nuestro WhatsApp con disponibilidad inmediata.'}
-          </p>
-
-        </div>
+        {activeCategoryMeta && (
+          <div key={activeCategory} className="mb-8 animate-enter text-center">
+            <h2 className="text-2xl font-bold text-neutral-900 sm:text-3xl">{activeCategoryMeta.name}</h2>
+            <p className="mx-auto mt-2 max-w-lg text-xs leading-relaxed text-neutral-600 sm:text-sm">
+              {activeCategoryMeta.description}
+            </p>
+          </div>
+        )}
 
         {/* Feedback de filtros */}
         {(query || activeCategory !== 'all') && (

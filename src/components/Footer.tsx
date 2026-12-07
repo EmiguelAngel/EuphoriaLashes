@@ -16,7 +16,7 @@ export function Footer({ categories = [], onSelectCategory }: FooterProps) {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
           {/* Logo y Eslogan */}
-          <div className="space-y-3">
+          <div className="reveal space-y-3">
             <div className="flex items-center gap-3">
               <img
                 src="/assets/logo-128.png"
