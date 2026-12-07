@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useCallback, useState, type ReactNode } from 'react'
 import type { Product } from './types'
+import { listProducts } from './products'
+import { reconcileCart } from './stock'
 import { getCartWhatsAppUrl } from './whatsapp'
 
 export interface CartItem {
@@ -51,6 +53,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [items])
 
+  // El carrito guarda una copia del producto: al abrirlo se actualiza precio y stock.
+  useEffect(() => {
+    if (!isOpen) return
+    listProducts()
+      .then((products) => setItems((prev) => reconcileCart(prev, products)))
+      .catch(() => {}) // sin conexión se conserva el carrito tal cual
+  }, [isOpen])
+
   const totalCount = useMemo(() => {
     return items.reduce((sum, item) => sum + item.quantity, 0)
   }, [items])
@@ -60,19 +70,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [items])
 
   const addItem = useCallback((product: Product, quantity: number = 1) => {
-    if (quantity <= 0) return
+    if (quantity <= 0 || product.stock <= 0) return
     setItems((prev) => {
       const existingIndex = prev.findIndex((i) => i.product.id === product.id)
       if (existingIndex > -1) {
         const updated = [...prev]
         const current = updated[existingIndex]
         updated[existingIndex] = {
-          ...current,
-          quantity: current.quantity + quantity,
+          product,
+          quantity: Math.min(current.quantity + quantity, product.stock),
         }
         return updated
       }
-      return [...prev, { product, quantity }]
+      return [...prev, { product, quantity: Math.min(quantity, product.stock) }]
     })
     setIsOpen(true)
   }, [])
@@ -87,7 +97,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return
     }
     setItems((prev) =>
-      prev.map((i) => (i.product.id === productId ? { ...i, quantity } : i)),
+      prev.map((i) =>
+        i.product.id === productId ? { ...i, quantity: Math.min(quantity, i.product.stock) } : i,
+      ),
     )
   }, [])
 

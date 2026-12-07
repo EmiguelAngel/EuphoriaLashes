@@ -54,7 +54,7 @@ const ProductSchema = z.object({
   description: z.string().nullable().optional(),
   category: z.string().nullable().optional(),
   price: z.number(),
-  stock: z.number().int(),
+  stock: z.number().int().nonnegative(),
   image_url: z.string().nullable().optional(),
   images: z.array(z.string()).optional(),
 })
@@ -339,6 +339,23 @@ app.patch('/api/products/:id', requireAdmin, async (req, res) => {
       values,
     )
     if (!rows[0]) return res.status(404).json({ error: 'Not found' })
+    broadcastProductsChanged()
+    res.json(mapProduct(rows[0]))
+  } catch (e) {
+    res.status(500).json({ error: e instanceof Error ? e.message : 'DB error' })
+  }
+})
+
+// Suma o resta en una sola sentencia: dos ventas simultáneas no se pisan y el stock no baja de 0.
+app.post('/api/products/:id/stock', requireAdmin, async (req, res) => {
+  const parsed = z.object({ delta: z.number().int().min(-10000).max(10000) }).safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'Cantidad inválida' })
+  try {
+    const { rows } = await pool.query(
+      'update public.products set stock = stock + $2 where id = $1 and stock + $2 >= 0 returning *',
+      [req.params.id, parsed.data.delta],
+    )
+    if (!rows[0]) return res.status(409).json({ error: 'No hay stock suficiente o el producto ya no existe' })
     broadcastProductsChanged()
     res.json(mapProduct(rows[0]))
   } catch (e) {

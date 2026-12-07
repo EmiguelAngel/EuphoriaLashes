@@ -1,4 +1,4 @@
-import { Plus, Trash2, Pencil, Layers, PlusCircle, ArrowLeft } from 'lucide-react'
+import { Plus, Trash2, Pencil, Layers, PlusCircle, ArrowLeft, Minus, ImageOff } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
@@ -6,6 +6,7 @@ import { Button } from '../components/Button'
 import { Modal } from '../components/Modal'
 import { TextField } from '../components/TextField'
 import {
+  adjustStock,
   createCategory,
   deleteCategory,
   listCategories,
@@ -21,6 +22,7 @@ import { uploadProductImage } from '../lib/upload'
 import { productImageSrc } from '../lib/imageUrl'
 import { DEFAULT_CATEGORIES, getProductCategory, getProductModelBadge, sortProducts } from '../lib/categories'
 import { formatPrice } from '../lib/format'
+import { LOW_STOCK } from '../lib/stock'
 
 const OptionalTextToNull = z
   .string()
@@ -90,6 +92,68 @@ function isValidImageRef(v: string) {
   }
 }
 
+function ProductThumb({ product }: { product: Product }) {
+  const src = productImageSrc(product.images[0])
+  return (
+    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-neutral-50 ring-1 ring-black/[0.08]">
+      {src ? (
+        <img src={src} alt={product.name} loading="lazy" className="h-full w-full object-contain p-1" />
+      ) : (
+        <ImageOff className="h-5 w-5 text-neutral-400" aria-label="Sin imagen" />
+      )}
+    </div>
+  )
+}
+
+const stepClass =
+  'flex h-10 w-10 items-center justify-center rounded-lg text-neutral-700 transition duration-100 hover:bg-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ba4f78] disabled:pointer-events-none disabled:opacity-30'
+
+function StockControl({
+  product,
+  busy,
+  onAdjust,
+}: {
+  product: Product
+  busy: boolean
+  onAdjust: (delta: number) => void
+}) {
+  const { stock, name } = product
+  return (
+    <div className="inline-flex flex-col items-center gap-1">
+      <div className="inline-flex items-center rounded-xl border border-black/[0.08] bg-neutral-50 p-0.5">
+        <button
+          type="button"
+          className={stepClass}
+          disabled={busy || stock <= 0}
+          onClick={() => onAdjust(-1)}
+          aria-label={`Descontar 1 venta de ${name}`}
+          title="Descontar 1 (venta)"
+        >
+          <Minus className="h-4 w-4" />
+        </button>
+        <span className="w-9 text-center text-sm font-bold tabular-nums" aria-live="polite">
+          {stock}
+        </span>
+        <button
+          type="button"
+          className={stepClass}
+          disabled={busy}
+          onClick={() => onAdjust(1)}
+          aria-label={`Sumar 1 al stock de ${name}`}
+          title="Sumar 1"
+        >
+          <Plus className="h-4 w-4" />
+        </button>
+      </div>
+      {stock <= 0 ? (
+        <span className="text-[11px] font-bold text-red-700">Agotado</span>
+      ) : stock <= LOW_STOCK ? (
+        <span className="text-[11px] font-bold text-amber-800">Quedan pocas</span>
+      ) : null}
+    </div>
+  )
+}
+
 export function AdminPage() {
   const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
@@ -112,6 +176,9 @@ export function AdminPage() {
   const [newCatName, setNewCatName] = useState('')
   const [creatingCat, setCreatingCat] = useState(false)
   const [catFilter, setCatFilter] = useState('all')
+  const [lowOnly, setLowOnly] = useState(false)
+  const [busyStock, setBusyStock] = useState<ReadonlySet<string>>(new Set())
+  const lowCount = products.filter((p) => p.stock <= LOW_STOCK).length
 
   const title = editing ? 'Editar producto' : 'Añadir producto'
 
@@ -142,8 +209,22 @@ export function AdminPage() {
   const rows = useMemo(() => {
     const filtered =
       catFilter === 'all' ? products : products.filter((p) => getProductCategory(p) === catFilter)
-    return sortProducts(filtered, allCategories)
-  }, [products, allCategories, catFilter])
+    return sortProducts(lowOnly ? filtered.filter((p) => p.stock <= LOW_STOCK) : filtered, allCategories)
+  }, [products, allCategories, catFilter, lowOnly])
+
+  async function onAdjustStock(id: string, delta: number) {
+    setError(null)
+    setBusyStock((s) => new Set(s).add(id))
+    try {
+      const updated = await adjustStock(id, delta)
+      setProducts((list) => list.map((p) => (p.id === id ? updated : p)))
+    } catch (e) {
+      await refresh()
+      setError(e instanceof Error ? e.message : 'Error al actualizar el stock')
+    } finally {
+      setBusyStock((s) => new Set([...s].filter((x) => x !== id)))
+    }
+  }
 
   function openCreate() {
     setEditing(null)
@@ -185,6 +266,7 @@ export function AdminPage() {
     if (!ok) return
     try {
       await deleteProduct(p.id)
+      await refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al eliminar')
     }
@@ -236,6 +318,7 @@ export function AdminPage() {
         await createProduct(payload)
       }
       setModalOpen(false)
+      await refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al guardar')
     } finally {
@@ -332,7 +415,7 @@ export function AdminPage() {
 
       <main className="mx-auto max-w-6xl px-4 py-8">
         {error ? (
-          <div className="mb-6 rounded-2xl bg-white p-4 text-sm text-red-700 shadow-sm ring-1 ring-red-200">
+          <div role="alert" className="sticky top-3 z-20 mb-6 rounded-2xl bg-white p-4 text-sm text-red-700 shadow-sm ring-1 ring-red-200">
             {error}
           </div>
         ) : null}
@@ -386,6 +469,23 @@ export function AdminPage() {
           </button>
         </div>
 
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-neutral-600">
+            Al completar una venta, toca <strong>−</strong> una vez por cada unidad vendida. Se guarda al instante.
+          </p>
+          <button
+            type="button"
+            aria-pressed={lowOnly}
+            onClick={() => setLowOnly((v) => !v)}
+            className={[
+              'rounded-xl px-3 py-2 text-xs font-bold transition duration-150 active:scale-[0.98]',
+              lowOnly ? 'bg-amber-800 text-white' : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200',
+            ].join(' ')}
+          >
+            Por reponer ({lowCount})
+          </button>
+        </div>
+
         {loading ? (
           <div className="space-y-3">
             {Array.from({ length: 5 }).map((_, i) => (
@@ -403,23 +503,29 @@ export function AdminPage() {
 
                 return (
                   <div key={p.id} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="space-y-1">
+                    <div className="flex items-start gap-3">
+                      <ProductThumb product={p} />
+                      <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="text-sm font-semibold text-neutral-900">{p.name}</span>
                           <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-[#ba4f78]">
                             {catName}
                           </span>
                         </div>
-                        <div className="text-xs text-neutral-600">
-                          {formatPrice(p.price)} · Stock: {p.stock}
-                        </div>
+                        <div className="text-xs text-neutral-600 tabular-nums">{formatPrice(p.price)}</div>
                       </div>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between gap-3">
+                      <StockControl
+                        product={p}
+                        busy={busyStock.has(p.id)}
+                        onAdjust={(d) => void onAdjustStock(p.id, d)}
+                      />
                       <div className="flex shrink-0 items-center gap-2">
-                        <Button onClick={() => openEdit(p)} className="px-3" type="button">
+                        <Button onClick={() => openEdit(p)} className="px-3" type="button" aria-label={`Editar ${p.name}`}>
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button variant="danger" onClick={() => void onDelete(p)} className="px-3" type="button">
+                        <Button variant="danger" onClick={() => void onDelete(p)} className="px-3" type="button" aria-label={`Eliminar ${p.name}`}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
@@ -430,7 +536,7 @@ export function AdminPage() {
             </div>
 
             {/* Tabla Desktop */}
-            <div className="hidden overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 md:block">
+            <div className="hidden overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-black/5 md:block">
               <table className="w-full text-left text-sm">
                 <thead className="bg-black/[0.02] text-xs font-bold uppercase tracking-wider text-neutral-600">
                   <tr>
@@ -449,12 +555,17 @@ export function AdminPage() {
                       getProductCategory(p)
 
                     return (
-                      <tr key={p.id} className="align-top hover:bg-neutral-50/50 transition-colors">
+                      <tr key={p.id} className="align-middle hover:bg-neutral-50/50 transition-colors">
                         <td className="px-4 py-3.5">
-                          <div className="font-bold text-neutral-900">{p.name}</div>
-                          {p.description ? (
-                            <div className="mt-0.5 line-clamp-1 text-xs text-neutral-600">{p.description}</div>
-                          ) : null}
+                          <div className="flex items-center gap-3">
+                            <ProductThumb product={p} />
+                            <div>
+                              <div className="font-bold text-neutral-900">{p.name}</div>
+                              {p.description ? (
+                                <div className="mt-0.5 line-clamp-1 text-xs text-neutral-600">{p.description}</div>
+                              ) : null}
+                            </div>
+                          </div>
                         </td>
                         <td className="px-4 py-3.5">
                           <span className="inline-flex rounded-full bg-rose-50 px-2.5 py-1 text-xs font-bold text-[#ba4f78] ring-1 ring-rose-200">
@@ -469,7 +580,13 @@ export function AdminPage() {
                         <td className="px-4 py-3.5 font-bold text-[#ba4f78] tabular-nums">
                           {formatPrice(p.price)}
                         </td>
-                        <td className="px-4 py-3.5 font-medium">{p.stock} unid.</td>
+                        <td className="px-4 py-3.5">
+                          <StockControl
+                            product={p}
+                            busy={busyStock.has(p.id)}
+                            onAdjust={(d) => void onAdjustStock(p.id, d)}
+                          />
+                        </td>
                         <td className="px-4 py-3.5 text-right">
                           <div className="flex items-center justify-end gap-2">
                             <Button onClick={() => openEdit(p)} className="px-3" type="button">
@@ -490,7 +607,7 @@ export function AdminPage() {
 
             {rows.length === 0 ? (
               <div className="rounded-2xl bg-white p-12 text-center text-sm text-neutral-600 shadow-sm ring-1 ring-black/5">
-                No hay productos en esta categoría. Puedes añadir o reasignar uno.
+                {lowOnly ? 'Nada por reponer aquí.' : 'No hay productos en esta categoría. Puedes añadir o reasignar uno.'}
               </div>
             ) : null}
           </>

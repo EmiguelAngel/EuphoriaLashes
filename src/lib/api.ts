@@ -21,6 +21,8 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
       res = await fetch(url, { ...init, headers })
     } catch (e) {
       lastErr = e instanceof Error ? e : new Error('Network error')
+      // Un POST pudo haberse aplicado: reintentarlo descontaría o crearía dos veces.
+      if (init?.method === 'POST') break
       await sleep(350 * Math.pow(2, attempt))
       continue
     }

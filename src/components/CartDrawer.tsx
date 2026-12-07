@@ -157,12 +157,17 @@ export function CartDrawer() {
                             <button
                               type="button"
                               onClick={() => updateQuantity(product.id, quantity + 1)}
-                              className="rounded-md p-1 text-neutral-600 hover:bg-white active:scale-90 transition"
+                              disabled={quantity >= product.stock}
+                              className="rounded-md p-1 text-neutral-600 hover:bg-white active:scale-90 transition disabled:pointer-events-none disabled:opacity-30"
                               title="Aumentar cantidad"
                             >
                               <Plus className="h-3 w-3" />
                             </button>
                           </div>
+
+                          {quantity >= product.stock && (
+                            <span className="text-[11px] font-semibold text-amber-800">Máximo disponible</span>
+                          )}
 
                           {/* Precio subtotal por producto */}
                           <span className="text-xs font-bold text-[#ba4f78] tabular-nums">

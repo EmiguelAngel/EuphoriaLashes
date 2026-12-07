@@ -89,7 +89,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
       <div className="mt-4 flex flex-1 flex-col items-center text-center">
         <Link
           to={`/product/${product.id}`}
-          className="line-clamp-1 text-sm font-bold text-neutral-900 transition-colors hover:text-[color:var(--el-primary-strong)] sm:text-base"
+          className="line-clamp-1 font-serif text-base font-semibold text-neutral-900 transition-colors hover:text-[color:var(--el-primary-strong)] sm:text-lg"
         >
           {product.name}
         </Link>

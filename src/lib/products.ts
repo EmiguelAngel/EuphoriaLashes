@@ -41,6 +41,15 @@ export async function updateProduct(id: string, patch: ProductUpdate) {
   })
 }
 
+export async function adjustStock(id: string, delta: number) {
+  const p = await api<Product>(`/api/products/${encodeURIComponent(id)}/stock`, {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({ delta }),
+  })
+  return ensureGallery(p)
+}
+
 export async function deleteProduct(id: string) {
   await api<void>(`/api/products/${encodeURIComponent(id)}`, {
     method: 'DELETE',

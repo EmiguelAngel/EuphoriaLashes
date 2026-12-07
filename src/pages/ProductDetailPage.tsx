@@ -11,6 +11,7 @@ import { Footer } from '../components/Footer'
 import { FloatingWhatsApp } from '../components/FloatingWhatsApp'
 import { ProductCard } from '../components/ProductCard'
 import { useCart } from '../lib/cart'
+import { LOW_STOCK } from '../lib/stock'
 
 function StockBadge({ stock }: { stock: number }) {
   if (stock <= 0) {
@@ -20,7 +21,7 @@ function StockBadge({ stock }: { stock: number }) {
       </span>
     )
   }
-  if (stock <= 3) {
+  if (stock <= LOW_STOCK) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">
         ¡Últimas {stock} unidades!
@@ -236,7 +237,7 @@ export function ProductDetailPage() {
 
                     {/* Descripción */}
                     <div className="space-y-2 pt-2 border-t border-black/5">
-                      <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-600">
+                      <h2 className="font-sans text-xs font-bold uppercase tracking-wider text-neutral-600">
                         Descripción del modelo
                       </h2>
                       {product.description ? (
