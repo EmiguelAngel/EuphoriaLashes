@@ -17,7 +17,8 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
   const [justAdded, setJustAdded] = useState(false)
 
   const imgs = product.images?.length ? product.images : product.image_url ? [product.image_url] : []
-  const imgSrc = productImageSrc(imgs[0] ?? null)
+  const imgSrc = productImageSrc(imgs[0], 400)
+  const imgSrcLarge = productImageSrc(imgs[0], 600)
   const modelBadge = getProductModelBadge(product)
   const isOutOfStock = product.stock <= 0
   const cartItem = items.find((i) => i.product.id === product.id)
@@ -51,6 +52,9 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
           {imgSrc ? (
             <img
               src={imgSrc}
+              srcSet={`${imgSrc} 400w, ${imgSrcLarge} 600w`}
+              sizes="(min-width: 1024px) 270px, (min-width: 768px) 30vw, 45vw"
+              decoding="async"
               alt={product.name}
               className="h-full w-full object-contain p-3 transition-transform duration-300 ease-out group-hover:scale-105"
               loading={priority ? 'eager' : 'lazy'}

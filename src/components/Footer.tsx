@@ -19,7 +19,7 @@ export function Footer({ categories = [], onSelectCategory }: FooterProps) {
           <div className="space-y-3">
             <div className="flex items-center gap-3">
               <img
-                src="/assets/logo.png"
+                src="/assets/logo-128.png"
                 alt="Euphoria Lashes"
                 className="h-11 w-11 rounded-full object-cover shadow-sm ring-2 ring-rose-200/80"
               />

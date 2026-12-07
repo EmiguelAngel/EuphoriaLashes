@@ -93,7 +93,7 @@ function isValidImageRef(v: string) {
 }
 
 function ProductThumb({ product }: { product: Product }) {
-  const src = productImageSrc(product.images[0])
+  const src = productImageSrc(product.images[0], 160)
   return (
     <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-neutral-50 ring-1 ring-black/[0.08]">
       {src ? (
@@ -374,7 +374,7 @@ export function AdminPage() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
           <div className="flex items-center gap-3">
             <img
-              src="/assets/logo.png"
+              src="/assets/logo-128.png"
               alt="Euphoria Lashes"
               className="h-10 w-10 shrink-0 rounded-full object-cover shadow-sm ring-2 ring-rose-200/80"
             />

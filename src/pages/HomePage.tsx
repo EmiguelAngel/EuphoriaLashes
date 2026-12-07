@@ -1,7 +1,13 @@
 import { Search, X, Sparkles, Shield, ShoppingBag } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { listCategories, listProducts, subscribeProducts } from '../lib/products'
+import {
+  listCategories,
+  listProducts,
+  readCatalogCache,
+  subscribeProducts,
+  writeCatalogCache,
+} from '../lib/products'
 import type { Category, Product } from '../lib/types'
 import {
   DEFAULT_CATEGORIES,
@@ -17,9 +23,10 @@ import { useCart } from '../lib/cart'
 
 export function HomePage() {
   const { openCart, totalCount } = useCart()
-  const [products, setProducts] = useState<Product[]>([])
-  const [categories, setCategories] = useState<Category[]>([])
-  const [loading, setLoading] = useState(true)
+  const [cached] = useState(readCatalogCache)
+  const [products, setProducts] = useState<Product[]>(cached?.products ?? [])
+  const [categories, setCategories] = useState<Category[]>(cached?.categories ?? [])
+  const [loading, setLoading] = useState(!cached)
   const [error, setError] = useState<string | null>(null)
 
   // Filtros activos
@@ -30,9 +37,12 @@ export function HomePage() {
     setError(null)
     try {
       const [prods, cats] = await Promise.all([listProducts(), listCategories()])
-      setProducts(prods)
       // Si la BD tiene categorías dinámicas, úsalas; sino usa las por defecto
-      setCategories(cats.length > 0 ? cats : DEFAULT_CATEGORIES.map((c, i) => ({ id: c.id, name: c.name, position: i + 1 })))
+      const nextCategories =
+        cats.length > 0 ? cats : DEFAULT_CATEGORIES.map((c, i) => ({ id: c.id, name: c.name, position: i + 1 }))
+      setProducts(prods)
+      setCategories(nextCategories)
+      writeCatalogCache({ products: prods, categories: nextCategories })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al cargar productos')
     } finally {
@@ -98,7 +108,7 @@ export function HomePage() {
           {/* Logo y Nombre */}
           <Link to="/" onClick={resetFilters} className="flex min-w-0 shrink-0 items-center gap-2.5 sm:gap-3">
             <img
-              src="/assets/logo.png"
+              src="/assets/logo-128.png"
               alt="Euphoria Lashes"
               className="h-9 w-9 shrink-0 rounded-full object-cover shadow-xs ring-2 ring-rose-200/80 transition-transform active:scale-95 sm:h-10 sm:w-10"
             />
@@ -148,7 +158,7 @@ export function HomePage() {
               <ShoppingBag className="h-4 w-4 text-[color:var(--el-primary)]" aria-hidden="true" />
               <span className="hidden sm:inline">Carrito</span>
               {totalCount > 0 && (
-                <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#ba4f78] px-1 text-[10px] font-bold text-white tabular-nums">
+                <span key={totalCount} className="flex h-5 min-w-[20px] animate-pop items-center justify-center rounded-full bg-[#ba4f78] px-1 text-[10px] font-bold text-white tabular-nums">
                   {totalCount}
                 </span>
               )}
@@ -179,7 +189,7 @@ export function HomePage() {
         </section>
 
         {/* TÍTULO PRINCIPAL Y PRESENTACIÓN LIMPIA (Estilo "OUR PRODUCTS" de la imagen) */}
-        <div className="mb-8 text-center">
+        <div key={activeCategory} className="mb-8 animate-enter text-center">
           <span className="text-[11px] font-bold uppercase tracking-widest text-[#ba4f78]">
             {activeCategoryMeta ? activeCategoryMeta.name : 'Catálogo Completo'}
           </span>
@@ -235,9 +245,13 @@ export function HomePage() {
 
         {/* CUADRÍCULA DE PRODUCTOS (Limpia y espaciosa como en la imagen) */}
         {!loading && filteredProducts.length > 0 && (
-          <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
+          <div key={activeCategory} className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
             {filteredProducts.map((p, idx) => (
-              <ProductCard key={p.id} product={p} priority={idx < 4} />
+              <div key={p.id} className="reveal grid">
+                <div className="grid animate-enter" style={{ animationDelay: `${Math.min(idx, 7) * 50}ms` }}>
+                  <ProductCard product={p} priority={idx < 4} />
+                </div>
+              </div>
             ))}
           </div>
         )}
@@ -263,7 +277,7 @@ export function HomePage() {
 
       {/* Botón flotante de Carrito */}
       {totalCount > 0 && (
-        <aside className="fixed bottom-20 right-6 z-40">
+        <aside className="fixed bottom-20 right-6 z-40 animate-enter">
           <button
             type="button"
             onClick={openCart}

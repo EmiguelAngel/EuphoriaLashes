@@ -1,6 +1,5 @@
 import type { Category, CategoryInsert, CategoryUpdate, Product, ProductInsert, ProductUpdate } from './types'
 import { api, API_URL } from './api'
-import { io } from 'socket.io-client'
 import { getAdminToken } from './auth'
 
 function authHeaders(): Record<string, string> {
@@ -57,6 +56,29 @@ export async function deleteProduct(id: string) {
   })
 }
 
+/* --- Copia local del catálogo: Render gratuito puede tardar en despertar --- */
+
+const CATALOG_KEY = 'el_catalog_v1'
+
+export type Catalog = { products: Product[]; categories: Category[] }
+
+export function readCatalogCache(): Catalog | null {
+  try {
+    const data = JSON.parse(localStorage.getItem(CATALOG_KEY) ?? 'null') as Catalog | null
+    return data && Array.isArray(data.products) && Array.isArray(data.categories) ? data : null
+  } catch {
+    return null
+  }
+}
+
+export function writeCatalogCache(catalog: Catalog) {
+  try {
+    localStorage.setItem(CATALOG_KEY, JSON.stringify(catalog))
+  } catch {
+    // sin espacio o modo privado: se sigue sin copia
+  }
+}
+
 /* --- Categorías dinámicas --- */
 
 export async function listCategories(): Promise<Category[]> {
@@ -93,10 +115,17 @@ export async function deleteCategory(id: string): Promise<void> {
 export function subscribeProducts(onChange: () => void) {
   if (!import.meta.env.DEV) return () => {}
 
-  const socket = io(API_URL, { transports: ['websocket'] })
-  socket.on('connect_error', () => {})
-  socket.on('products:changed', () => onChange())
+  let cancelled = false
+  let disconnect = () => {}
+  void import('socket.io-client').then(({ io }) => {
+    if (cancelled) return
+    const socket = io(API_URL, { transports: ['websocket'] })
+    socket.on('connect_error', () => {})
+    socket.on('products:changed', () => onChange())
+    disconnect = () => socket.disconnect()
+  })
   return () => {
-    socket.disconnect()
+    cancelled = true
+    disconnect()
   }
 }

@@ -1,7 +1,7 @@
 import { ChevronLeft, MessageCircle, Sparkles, Layers, ShieldCheck, Truck, ShoppingBag } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { getProduct, listProducts, subscribeProducts } from '../lib/products'
+import { getProduct, listProducts, readCatalogCache, subscribeProducts } from '../lib/products'
 import type { Product } from '../lib/types'
 import { productImageSrc } from '../lib/imageUrl'
 import { getProductCategory, getCategoryMeta, getProductModelBadge, sortProducts } from '../lib/categories'
@@ -53,15 +53,21 @@ export function ProductDetailPage() {
   async function load() {
     if (!id) return
     setError(null)
-    setLoading(true)
+    setActive(0)
+    const catalog = readCatalogCache()?.products ?? []
+    const cached = catalog.find((p) => p.id === id)
+    if (cached) {
+      setProduct(cached)
+      setAllProducts(catalog)
+    }
+    setLoading(!cached)
     try {
       const [p, list] = await Promise.all([getProduct(id), listProducts()])
       setProduct(p)
       setAllProducts(list)
-      setActive(0)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo cargar el producto')
-      setProduct(null)
+      if (!cached) setProduct(null)
     } finally {
       setLoading(false)
     }
@@ -114,7 +120,7 @@ export function ProductDetailPage() {
               <ShoppingBag className="h-4 w-4 text-[color:var(--el-primary)]" />
               <span className="hidden sm:inline">Carrito</span>
               {totalCount > 0 && (
-                <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#ba4f78] px-1 text-[10px] font-bold text-white tabular-nums">
+                <span key={totalCount} className="flex h-5 min-w-[20px] animate-pop items-center justify-center rounded-full bg-[#ba4f78] px-1 text-[10px] font-bold text-white tabular-nums">
                   {totalCount}
                 </span>
               )}
@@ -163,7 +169,7 @@ export function ProductDetailPage() {
         ) : null}
 
         {!loading && product ? (
-          <div className="space-y-12">
+          <div key={product.id} className="animate-enter space-y-12">
             <article className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-black/5">
               <div className="grid grid-cols-1 md:grid-cols-2">
                 {/* Lado izquierdo: Galería de Imágenes */}
@@ -171,9 +177,10 @@ export function ProductDetailPage() {
                   <div className="relative aspect-[4/5] min-h-[320px] max-h-[560px] w-full overflow-hidden rounded-2xl bg-white shadow-inner">
                     {mainSrc ? (
                       <img
+                        key={mainSrc}
                         src={mainSrc}
                         alt={product.name}
-                        className="mx-auto h-full w-full object-contain p-4"
+                        className="mx-auto h-full w-full animate-fade object-contain p-4"
                       />
                     ) : (
                       <div className="flex h-full items-center justify-center text-neutral-400">
@@ -329,7 +336,7 @@ export function ProductDetailPage() {
       <Footer />
       {/* Botón flotante de Carrito si hay items */}
       {totalCount > 0 && (
-        <aside className="fixed bottom-20 right-6 z-40">
+        <aside className="fixed bottom-20 right-6 z-40 animate-enter">
           <button
             type="button"
             onClick={openCart}

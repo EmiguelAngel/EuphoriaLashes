@@ -19,7 +19,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center"
+      className="fixed inset-0 z-50 flex animate-fade items-end justify-center bg-black/40 p-4 sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -27,7 +27,7 @@ export function Modal({
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-black/10">
+      <div className="w-full max-w-lg animate-enter overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-black/10">
         <div className="flex items-start justify-between gap-3 border-b border-black/5 px-5 py-4">
           <div>
             <div className="text-sm font-semibold tracking-tight">{title}</div>

@@ -34,13 +34,13 @@ export function CartDrawer() {
     }
   }, [isOpen, closeCart])
 
-  if (!isOpen) return null
-
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
+    <div
+      className={`fixed inset-0 z-50 overflow-hidden transition-[visibility] duration-300 ${isOpen ? 'visible' : 'invisible'}`}
+    >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-[2px] transition-opacity"
+        className={`fixed inset-0 bg-black/40 backdrop-blur-[2px] transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0'}`}
         onClick={closeCart}
         aria-hidden="true"
       />
@@ -48,7 +48,7 @@ export function CartDrawer() {
       {/* Drawer */}
       <aside
         aria-label="Carrito de compras"
-        className="fixed inset-y-0 right-0 flex max-w-full pl-10"
+        className={`fixed inset-y-0 right-0 flex max-w-full pl-10 transition-transform duration-300 ease-spring ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
       >
         <div className="flex w-screen max-w-md flex-col bg-white shadow-2xl">
           {/* Header */}
@@ -105,7 +105,7 @@ export function CartDrawer() {
                     : product.image_url
                       ? [product.image_url]
                       : []
-                  const imgSrc = productImageSrc(imgs[0] ?? null)
+                  const imgSrc = productImageSrc(imgs[0], 160)
 
                   return (
                     <li key={product.id} className="flex gap-3.5 py-4">

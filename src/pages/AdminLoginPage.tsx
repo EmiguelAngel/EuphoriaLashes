@@ -33,7 +33,7 @@ export function AdminLoginPage() {
         <form onSubmit={onSubmit} className="w-full space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
           <div className="flex items-center gap-3 pb-2 border-b border-black/5">
             <img
-              src="/assets/logo.png"
+              src="/assets/logo-128.png"
               alt="Euphoria Lashes"
               className="h-12 w-12 rounded-full object-cover shadow-sm ring-2 ring-rose-200/80"
             />
