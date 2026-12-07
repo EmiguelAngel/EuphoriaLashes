@@ -1,6 +1,4 @@
-import { Sparkles } from 'lucide-react'
-
-/** Cinta con lo que vende la tienda. Se pausa al pasar el cursor o con la casilla. */
+/** Cinta con lo que vende la tienda. Se pausa al pasar el cursor. */
 export function Ticker({ items }: { items: string[] }) {
   if (!items.length) return null
   // Cada mitad debe ser más ancha que la pantalla para que el bucle no deje huecos.
@@ -14,18 +12,12 @@ export function Ticker({ items }: { items: string[] }) {
             {half.map((name, i) => (
               <li key={i} className="flex items-center gap-6 whitespace-nowrap pr-6 font-serif text-xl sm:text-2xl">
                 {name}
-                <Sparkles className="flutter h-5 w-5 text-el-strong" aria-hidden="true" />
+                <span className="h-1.5 w-1.5 rounded-full bg-el-strong" aria-hidden="true" />
               </li>
             ))}
           </ul>
         ))}
       </div>
-      <label className="absolute inset-y-0 right-0 flex cursor-pointer items-center bg-el-blush px-3 text-[11px] font-bold">
-        <input id="pausa" type="checkbox" className="peer sr-only" />
-        <span className="rounded-full border border-el-ink/30 px-2.5 py-1 peer-checked:bg-el-ink peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-el-ink">
-          Pausa
-        </span>
-      </label>
     </div>
   )
 }

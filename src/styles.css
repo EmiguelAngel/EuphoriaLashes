@@ -149,14 +149,8 @@ body {
     animation-range: entry 0% cover 45%;
   }
 }
-.flutter {
-  animation: flutter 1.4s ease-in-out 2.4s 3;
-}
 .pulse-ring {
   animation: pulse-ring 2.4s ease-out 3;
-}
-body:has(#pausa:checked) :is(.marquee, .float, .spin-slow, .flutter) {
-  animation-play-state: paused;
 }
 
 @keyframes float {
@@ -177,11 +171,6 @@ body:has(#pausa:checked) :is(.marquee, .float, .spin-slow, .flutter) {
 @keyframes draw {
   from {
     stroke-dashoffset: 1;
-  }
-}
-@keyframes flutter {
-  50% {
-    scale: 0.72 1;
   }
 }
 @keyframes pulse-ring {
