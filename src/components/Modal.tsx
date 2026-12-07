@@ -27,7 +27,7 @@ export function Modal({
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div className="w-full max-w-lg animate-enter overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-black/10">
+      <div className="flex max-h-full w-full max-w-lg animate-enter flex-col overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-black/10">
         <div className="flex items-start justify-between gap-3 border-b border-black/5 px-5 py-4">
           <div>
             <div className="text-sm font-semibold tracking-tight">{title}</div>
@@ -44,7 +44,7 @@ export function Modal({
           </button>
         </div>
 
-        <div className="px-5 py-4">{children}</div>
+        <div className="min-h-0 overflow-y-auto px-5 py-4">{children}</div>
 
         {footer ? <div className="border-t border-black/5 px-5 py-4">{footer}</div> : null}
       </div>

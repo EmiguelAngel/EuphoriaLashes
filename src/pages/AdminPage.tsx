@@ -1,9 +1,10 @@
-import { Plus, Trash2, Pencil, Layers, PlusCircle, ArrowLeft, Minus, ImageOff } from 'lucide-react'
+import { Plus, Trash2, Pencil, Layers, PlusCircle, ArrowLeft, Minus, ImageOff, Images } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { Button } from '../components/Button'
 import { Modal } from '../components/Modal'
+import { HeroEditor } from '../components/HeroEditor'
 import { TextField } from '../components/TextField'
 import {
   adjustStock,
@@ -106,7 +107,7 @@ function ProductThumb({ product }: { product: Product }) {
 }
 
 const stepClass =
-  'flex h-10 w-10 items-center justify-center rounded-lg text-neutral-700 transition duration-100 hover:bg-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ba4f78] disabled:pointer-events-none disabled:opacity-30'
+  'flex h-10 w-10 items-center justify-center rounded-lg text-neutral-700 transition duration-100 hover:bg-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-el-strong disabled:pointer-events-none disabled:opacity-30'
 
 function StockControl({
   product,
@@ -177,6 +178,7 @@ export function AdminPage() {
   const [creatingCat, setCreatingCat] = useState(false)
   const [catFilter, setCatFilter] = useState('all')
   const [lowOnly, setLowOnly] = useState(false)
+  const [heroOpen, setHeroOpen] = useState(false)
   const [busyStock, setBusyStock] = useState<ReadonlySet<string>>(new Set())
   const lowCount = products.filter((p) => p.stock <= LOW_STOCK).length
 
@@ -395,9 +397,14 @@ export function AdminPage() {
               <span>Ver tienda</span>
             </Link>
 
+            <Button onClick={() => setHeroOpen(true)} className="px-3.5 py-2 text-xs">
+              <Images className="mr-1 h-4 w-4 text-el-strong" />
+              <span>Portada</span>
+            </Button>
+
             {/* Botón para gestionar categorías / pestañas */}
             <Button onClick={() => setCatModalOpen(true)} className="px-3.5 py-2 text-xs">
-              <Layers className="h-4 w-4 mr-1 text-[color:var(--el-primary)]" />
+              <Layers className="h-4 w-4 mr-1 text-el-strong" />
               <span>Acomodar Pestañas</span>
             </Button>
 
@@ -432,7 +439,7 @@ export function AdminPage() {
               className={[
                 'rounded-xl px-3 py-1.5 text-xs font-semibold transition',
                 catFilter === 'all'
-                  ? 'bg-[#ba4f78] text-white shadow-xs'
+                  ? 'bg-el-primary text-el-ink shadow-xs'
                   : 'bg-black/5 text-neutral-700 hover:bg-black/10',
               ].join(' ')}
             >
@@ -449,7 +456,7 @@ export function AdminPage() {
                   className={[
                     'rounded-xl px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap',
                     catFilter === c.id
-                      ? 'bg-[#ba4f78] text-white shadow-xs'
+                      ? 'bg-el-primary text-el-ink shadow-xs'
                       : 'bg-black/5 text-neutral-700 hover:bg-black/10',
                   ].join(' ')}
                 >
@@ -508,7 +515,7 @@ export function AdminPage() {
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="text-sm font-semibold text-neutral-900">{p.name}</span>
-                          <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-[#ba4f78]">
+                          <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-el-strong">
                             {catName}
                           </span>
                         </div>
@@ -568,7 +575,7 @@ export function AdminPage() {
                           </div>
                         </td>
                         <td className="px-4 py-3.5">
-                          <span className="inline-flex rounded-full bg-rose-50 px-2.5 py-1 text-xs font-bold text-[#ba4f78] ring-1 ring-rose-200">
+                          <span className="inline-flex rounded-full bg-rose-50 px-2.5 py-1 text-xs font-bold text-el-strong ring-1 ring-rose-200">
                             {catName}
                           </span>
                         </td>
@@ -577,7 +584,7 @@ export function AdminPage() {
                             {getProductModelBadge(p)}
                           </span>
                         </td>
-                        <td className="px-4 py-3.5 font-bold text-[#ba4f78] tabular-nums">
+                        <td className="px-4 py-3.5 font-bold text-el-strong tabular-nums">
                           {formatPrice(p.price)}
                         </td>
                         <td className="px-4 py-3.5">
@@ -647,7 +654,7 @@ export function AdminPage() {
             <select
               value={form.category}
               onChange={(e) => setForm((s) => ({ ...s, category: e.target.value }))}
-              className="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm text-neutral-800 shadow-xs outline-none focus:ring-2 focus:ring-[#ba4f78]"
+              className="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm text-neutral-800 shadow-xs outline-none focus:ring-2 focus:ring-el-strong"
             >
               {allCategories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -717,7 +724,7 @@ export function AdminPage() {
               type="file"
               multiple
               accept="image/jpeg,image/png,image/webp,image/gif"
-              className="block w-full text-xs text-neutral-700 file:mr-3 file:rounded-xl file:border-0 file:bg-[#ba4f78] file:px-3 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-[#9e3660]"
+              className="block w-full text-xs text-neutral-700 file:mr-3 file:rounded-xl file:border-0 file:bg-el-primary file:px-3 file:py-2 file:text-xs file:font-bold file:text-el-ink hover:file:bg-el-hover"
               onChange={(e) => {
                 const next = Array.from(e.target.files ?? [])
                 setPendingFiles((prev) => [...prev, ...next])
@@ -733,6 +740,8 @@ export function AdminPage() {
           />
         </div>
       </Modal>
+
+      {heroOpen ? <HeroEditor products={products} onClose={() => setHeroOpen(false)} /> : null}
 
       {/* MODAL 2: GESTIONAR PESTAÑAS / CATEGORÍAS */}
       <Modal
@@ -763,7 +772,7 @@ export function AdminPage() {
                 value={newCatName}
                 onChange={(e) => setNewCatName(e.target.value)}
                 placeholder='Ej. "Pestañas Magnéticas", "Pegamentos"...'
-                className="flex-1 rounded-xl border border-black/10 bg-white px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-[#ba4f78]"
+                className="flex-1 rounded-xl border border-black/10 bg-white px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-el-strong"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault()

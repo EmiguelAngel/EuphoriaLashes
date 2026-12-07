@@ -60,7 +60,7 @@ export async function deleteProduct(id: string) {
 
 const CATALOG_KEY = 'el_catalog_v1'
 
-export type Catalog = { products: Product[]; categories: Category[] }
+export type Catalog = { products: Product[]; categories: Category[]; hero?: string[] }
 
 export function readCatalogCache(): Catalog | null {
   try {
@@ -77,6 +77,16 @@ export function writeCatalogCache(catalog: Catalog) {
   } catch {
     // sin espacio o modo privado: se sigue sin copia
   }
+}
+
+/* --- Fotos de la portada --- */
+
+export async function getHeroImages(): Promise<string[]> {
+  return (await api<{ images: string[] }>('/api/hero')).images
+}
+
+export async function saveHeroImages(images: string[]): Promise<void> {
+  await api('/api/hero', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ images }) })
 }
 
 /* --- Categorías dinámicas --- */

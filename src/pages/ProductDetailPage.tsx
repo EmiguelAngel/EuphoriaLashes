@@ -117,10 +117,10 @@ export function ProductDetailPage() {
               className="relative inline-flex items-center gap-1.5 rounded-xl border border-black/10 bg-white px-3 py-2 text-xs font-semibold text-neutral-800 shadow-xs transition hover:bg-neutral-50 active:scale-95"
               aria-label="Abrir carrito"
             >
-              <ShoppingBag className="h-4 w-4 text-[color:var(--el-primary)]" />
+              <ShoppingBag className="h-4 w-4 text-el-strong" />
               <span className="hidden sm:inline">Carrito</span>
               {totalCount > 0 && (
-                <span key={totalCount} className="flex h-5 min-w-[20px] animate-pop items-center justify-center rounded-full bg-[#ba4f78] px-1 text-[10px] font-bold text-white tabular-nums">
+                <span key={totalCount} className="flex h-5 min-w-[20px] animate-pop items-center justify-center rounded-full bg-el-primary px-1 text-[10px] font-bold text-el-ink tabular-nums">
                   {totalCount}
                 </span>
               )}
@@ -277,7 +277,7 @@ export function ProductDetailPage() {
                       type="button"
                       onClick={() => addItem(product, 1)}
                       disabled={product.stock <= 0}
-                      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#ba4f78] px-6 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-[#9e3660] hover:shadow-lg focus:outline-none active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500"
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-el-primary px-6 py-3.5 text-sm font-bold text-el-ink shadow-md transition hover:bg-el-hover hover:shadow-lg focus:outline-none active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500"
                     >
                       <ShoppingBag className="h-5 w-5" />
                       <span>{product.stock <= 0 ? 'Agotado' : 'Agregar al carrito'}</span>
@@ -340,7 +340,7 @@ export function ProductDetailPage() {
           <button
             type="button"
             onClick={openCart}
-            className="flex items-center gap-2 rounded-full bg-[#ba4f78] px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-rose-900/25 transition-all hover:bg-[#9e3660] hover:scale-105 active:scale-95"
+            className="flex items-center gap-2 rounded-full bg-el-primary px-4 py-2.5 text-xs font-bold text-el-ink shadow-lg shadow-rose-900/10 transition-all hover:bg-el-hover hover:scale-105 active:scale-95"
           >
             <ShoppingBag className="h-4 w-4" />
             <span>Ver Carrito ({totalCount})</span>

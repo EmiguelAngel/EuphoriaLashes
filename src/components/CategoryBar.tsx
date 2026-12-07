@@ -24,7 +24,7 @@ export function CategoryBar({
           className={[
             'group relative flex items-center justify-center rounded-2xl px-5 py-3 text-center transition-all duration-200 active:scale-[0.95]',
             activeCategory === 'all'
-              ? 'bg-[#fee8f0] text-[#9c3360] shadow-sm ring-2 ring-[#ba4f78]'
+              ? 'bg-el-blush text-el-ink shadow-sm ring-2 ring-el-strong'
               : 'bg-white text-neutral-700 shadow-sm ring-1 ring-black/[0.06] hover:bg-[#fff5f8]',
           ].join(' ')}
         >
@@ -44,8 +44,8 @@ export function CategoryBar({
               className={[
                 'group relative flex items-center justify-center rounded-2xl px-5 py-3 text-center transition-all duration-200 active:scale-[0.95]',
                 isSelected
-                  ? `${palette.bg} ${palette.text} shadow-sm ring-2 ring-[#ba4f78]`
-                  : `${palette.bg}/60 ${palette.text} shadow-sm ring-1 ring-black/[0.04] hover:${palette.bg} hover:shadow-xs`,
+                  ? `${palette.bg} ${palette.text} shadow-sm ring-2 ring-el-strong`
+                  : `${palette.bg} ${palette.text} shadow-sm ring-1 ring-black/[0.04] hover:brightness-95`,
               ].join(' ')}
             >
               <span className="text-sm font-bold tracking-tight whitespace-nowrap">

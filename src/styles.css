@@ -2,13 +2,15 @@
 
 /* Tokens armonizados con la paleta del nuevo logo */
 :root {
-  --el-bg: #fdf2f7;
+  --el-bg: #fdf5f7;
   --el-surface: #ffffff;
-  --el-primary: #d67a9d;
-  --el-primary-strong: #ba4f78;
-  --el-primary-dark: #9e3660;
-  --el-accent: #e59bb6;
-  --el-alert: #ba4f78;
+  --el-primary: #ebbacb;
+  --el-primary-strong: #9a4a68;
+  --el-primary-dark: #5c2a41;
+  --el-accent: #e2a9bf;
+  --el-alert: #a8445c;
+  --el-blush: #f0cad7;
+  --el-hover: #e2a2b9;
 }
 
 @theme {
@@ -21,6 +23,10 @@
   --color-el-primary-dark: var(--el-primary-dark);
   --color-el-accent: var(--el-accent);
   --color-el-alert: var(--el-alert);
+  --color-el-blush: var(--el-blush);
+  --color-el-hover: var(--el-hover);
+  --color-el-strong: var(--el-primary-strong);
+  --color-el-ink: var(--el-primary-dark);
 }
 
 html {
@@ -134,6 +140,14 @@ body {
 .draw {
   stroke-dasharray: 1;
   animation: draw 2.4s ease-in-out 0.2s both;
+}
+@supports (animation-timeline: view()) {
+  .draw-scroll {
+    stroke-dasharray: 1;
+    animation: draw linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 45%;
+  }
 }
 .flutter {
   animation: flutter 1.4s ease-in-out 2.4s 3;

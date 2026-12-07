@@ -374,6 +374,42 @@ app.delete('/api/products/:id', requireAdmin, async (req, res) => {
   }
 })
 
+// Fotos de la portada elegidas por el admin ('' = automática).
+// RLS activo: si la BD es Supabase, la tabla no queda expuesta por su API pública; el dueño no se ve afectado.
+const settingsReady = pool
+  .query('create table if not exists public.site_settings (key text primary key, value jsonb not null)')
+  .then(() => pool.query('alter table public.site_settings enable row level security'))
+  .catch((e) => console.error('No se pudo preparar site_settings:', e.message))
+
+const HeroSchema = z.object({
+  images: z.array(z.union([z.literal(''), z.string().max(2000).regex(/^(https?:\/\/|\/uploads\/)/)])).length(3),
+})
+
+app.get('/api/hero', async (_req, res) => {
+  try {
+    await settingsReady
+    const { rows } = await pool.query("select value from public.site_settings where key = 'hero'")
+    res.json({ images: rows[0]?.value ?? [] })
+  } catch (e) {
+    res.status(500).json({ error: e instanceof Error ? e.message : 'DB error' })
+  }
+})
+
+app.put('/api/hero', requireAdmin, async (req, res) => {
+  const parsed = HeroSchema.safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'Fotos de portada inválidas' })
+  try {
+    await settingsReady
+    await pool.query(
+      "insert into public.site_settings (key, value) values ('hero', $1::jsonb) on conflict (key) do update set value = excluded.value",
+      [JSON.stringify(parsed.data.images)],
+    )
+    res.json(parsed.data)
+  } catch (e) {
+    res.status(500).json({ error: e instanceof Error ? e.message : 'DB error' })
+  }
+})
+
 app.get('/api/categories', async (_req, res) => {
   try {
     const { rows } = await pool.query('select * from public.categories order by position asc, created_at asc')

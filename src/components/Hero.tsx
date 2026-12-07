@@ -1,42 +1,39 @@
 import { MessageCircle } from 'lucide-react'
+import { Crown } from './Crown'
 import { productImageSrc } from '../lib/imageUrl'
 import { getProductCategory } from '../lib/categories'
 import type { Product } from '../lib/types'
 import { getWhatsAppUrl } from '../lib/whatsapp'
 
-/** Hasta tres fotos de productos disponibles, procurando categorías distintas. */
-function heroPhotos(products: Product[]): string[] {
+/** Las fotos elegidas en el admin; los huecos se llenan con productos disponibles de categorías distintas. */
+function heroPhotos(products: Product[], chosen: string[]): (string | null)[] {
   const available = products.filter((p) => p.stock > 0 && p.images[0])
   const onePerCategory = [...new Map(available.map((p) => [getProductCategory(p), p])).values()]
-  return [...new Set([...onePerCategory, ...available])]
-    .slice(0, 3)
-    .map((p) => productImageSrc(p.images[0], 600) ?? '')
+  const auto = [...new Set([...onePerCategory, ...available].map((p) => p.images[0]))].filter(
+    (url) => !chosen.includes(url),
+  )
+  return [0, 1, 2].map((i) => productImageSrc(chosen[i] || auto.shift(), 600))
 }
 
 const circle = 'absolute overflow-hidden rounded-full border-4 border-white bg-white shadow-xl'
 
-export function Hero({ products }: { products: Product[] }) {
-  const [main, second, third] = heroPhotos(products)
+export function Hero({ products, chosen }: { products: Product[]; chosen: string[] }) {
+  const [main, second, third] = heroPhotos(products, chosen)
 
   return (
     <section className="mx-auto grid max-w-6xl items-center gap-8 overflow-hidden px-4 py-8 sm:px-6 md:grid-cols-2 md:py-14">
       <div className="flex flex-col items-center text-center md:items-start md:text-left">
-        <span className="animate-enter text-[11px] font-bold uppercase tracking-widest text-[#ba4f78]">
-          Catálogo exclusivo
-        </span>
+        <Crown className="w-40 animate-enter text-el-strong" />
         <h1 className="mt-3 animate-enter text-4xl font-bold leading-[1.05] text-neutral-900 [animation-delay:150ms] sm:text-6xl">
           Nuestras pestañas
         </h1>
-        <svg viewBox="0 0 220 24" fill="none" aria-hidden="true" className="mt-2 w-44 text-[#ba4f78]">
-          <path className="draw" pathLength={1} d="M4 6C60 24 160 24 216 4" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-        </svg>
         <p className="mt-4 max-w-md animate-enter text-sm leading-relaxed text-neutral-600 [animation-delay:300ms] sm:text-base">
           Selecciona tu modelo favorito y haz tu pedido directo a nuestro WhatsApp con disponibilidad inmediata.
         </p>
         <div className="mt-6 flex animate-enter flex-wrap justify-center gap-3 [animation-delay:450ms]">
           <a
             href="#catalogo"
-            className="inline-flex min-h-11 items-center rounded-full bg-[#ba4f78] px-6 text-sm font-bold text-white shadow-md transition duration-150 hover:bg-[#9e3660] active:scale-[0.98]"
+            className="inline-flex min-h-11 items-center rounded-full bg-el-primary px-6 text-sm font-bold text-el-ink shadow-md transition duration-150 hover:bg-el-hover active:scale-[0.98]"
           >
             Ver catálogo
           </a>
@@ -54,9 +51,9 @@ export function Hero({ products }: { products: Product[] }) {
 
       <div className="parallax-away" aria-hidden="true">
         <div className="relative mx-auto aspect-square w-full max-w-[280px] animate-enter [animation-delay:250ms] sm:max-w-md">
-          <div className="spin-slow absolute inset-1 rounded-full border-2 border-dashed border-[#ba4f78]/35" />
+          <div className="spin-slow absolute inset-1 rounded-full border-2 border-dashed border-el-strong/35" />
           <div className={`${circle} inset-[9%]`}>
-            <img src={main || '/assets/logo-128.png'} alt="" className="h-full w-full object-cover" fetchPriority="high" />
+            {main ? <img src={main} alt="" className="h-full w-full object-cover" fetchPriority="high" /> : null}
           </div>
           {second ? (
             <div className={`${circle} float right-0 top-0 size-[30%] [animation-delay:-4s]`}>

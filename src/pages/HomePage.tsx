@@ -2,6 +2,7 @@ import { Search, X, Sparkles, Shield, ShoppingBag } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  getHeroImages,
   listCategories,
   listProducts,
   readCatalogCache,
@@ -19,6 +20,7 @@ import { ProductCard } from '../components/ProductCard'
 import { CategoryBar } from '../components/CategoryBar'
 import { Footer } from '../components/Footer'
 import { Hero } from '../components/Hero'
+import { Crown } from '../components/Crown'
 import { Ticker } from '../components/Ticker'
 import { FloatingWhatsApp } from '../components/FloatingWhatsApp'
 import { useCart } from '../lib/cart'
@@ -29,6 +31,7 @@ export function HomePage() {
   const [products, setProducts] = useState<Product[]>(cached?.products ?? [])
   const [categories, setCategories] = useState<Category[]>(cached?.categories ?? [])
   const [loading, setLoading] = useState(!cached)
+  const [heroImages, setHeroImages] = useState<string[]>(cached?.hero ?? [])
   const [error, setError] = useState<string | null>(null)
 
   // Filtros activos
@@ -38,13 +41,18 @@ export function HomePage() {
   async function loadData() {
     setError(null)
     try {
-      const [prods, cats] = await Promise.all([listProducts(), listCategories()])
+      const [prods, cats, hero] = await Promise.all([
+        listProducts(),
+        listCategories(),
+        getHeroImages().catch(() => cached?.hero ?? []),
+      ])
+      setHeroImages(hero)
       // Si la BD tiene categorías dinámicas, úsalas; sino usa las por defecto
       const nextCategories =
         cats.length > 0 ? cats : DEFAULT_CATEGORIES.map((c, i) => ({ id: c.id, name: c.name, position: i + 1 }))
       setProducts(prods)
       setCategories(nextCategories)
-      writeCatalogCache({ products: prods, categories: nextCategories })
+      writeCatalogCache({ products: prods, categories: nextCategories, hero })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al cargar productos')
     } finally {
@@ -56,6 +64,7 @@ export function HomePage() {
     void loadData()
     const unsub = subscribeProducts(() => void loadData())
     return () => unsub()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Conteo de productos por categoría
@@ -97,13 +106,49 @@ export function HomePage() {
     return getCategoryMeta(activeCategory, categories)
   }, [activeCategory, categories])
 
+  // Vista inicial: una muestra por categoría (primero lo disponible); el resto se abre por sección.
+  const sections = useMemo(() => {
+    const groups = new Map<string, Product[]>()
+    for (const p of filteredProducts) {
+      const id = getProductCategory(p)
+      groups.set(id, [...(groups.get(id) ?? []), p])
+    }
+    return [...groups].map(([id, items]) => ({
+      id,
+      name: getCategoryMeta(id, categories).name,
+      total: items.length,
+      preview: [...items].sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0)).slice(0, 4),
+    }))
+  }, [filteredProducts, categories])
+
+  const showSections = activeCategory === 'all' && !query.trim()
+
+  function openSection(id: string) {
+    setActiveCategory(id)
+    document.getElementById('catalogo')?.scrollIntoView()
+  }
+
+  function renderGrid(items: Product[], priorityCount: number) {
+    return (
+      <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
+        {items.map((p, idx) => (
+          <div key={p.id} className="reveal grid">
+            <div className="grid animate-enter" style={{ animationDelay: `${Math.min(idx, 7) * 50}ms` }}>
+              <ProductCard product={p} priority={idx < priorityCount} />
+            </div>
+          </div>
+        ))}
+      </div>
+    )
+  }
+
   function resetFilters() {
     setActiveCategory('all')
     setQuery('')
   }
 
   return (
-    <div className="min-h-dvh bg-[#fdf4f8] text-neutral-900 antialiased font-sans">
+    <div className="min-h-dvh bg-el-bg text-neutral-900 antialiased font-sans">
       {/* Cabecera limpia y enfocada al comprador (Sin botón de Admin intrusivo) */}
       <header className="sticky top-0 z-40 border-b border-black/[0.06] bg-white/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-2.5 px-4 py-2.5 sm:px-6 md:flex-nowrap md:gap-4 md:py-3">
@@ -126,7 +171,7 @@ export function HomePage() {
 
           {/* Barra de búsqueda interactiva */}
           <div className="order-last w-full md:order-none md:flex-1 md:max-w-md">
-            <label className="relative flex items-center rounded-xl bg-neutral-100/90 px-3 py-2 text-xs ring-1 ring-black/[0.04] transition-all focus-within:bg-white focus-within:ring-2 focus-within:ring-[color:var(--el-primary)]">
+            <label className="relative flex items-center rounded-xl bg-neutral-100/90 px-3 py-2 text-xs ring-1 ring-black/[0.04] transition-all focus-within:bg-white focus-within:ring-2 focus-within:ring-el-strong">
               <Search className="h-4 w-4 shrink-0 text-neutral-600" aria-hidden="true" />
               <input
                 value={query}
@@ -157,10 +202,10 @@ export function HomePage() {
               className="relative inline-flex items-center gap-1.5 rounded-xl border border-black/10 bg-white px-3 py-2 text-xs font-semibold text-neutral-800 shadow-xs transition hover:bg-neutral-50 active:scale-95 sm:px-3.5"
               aria-label="Abrir carrito"
             >
-              <ShoppingBag className="h-4 w-4 text-[color:var(--el-primary)]" aria-hidden="true" />
+              <ShoppingBag className="h-4 w-4 text-el-strong" aria-hidden="true" />
               <span className="hidden sm:inline">Carrito</span>
               {totalCount > 0 && (
-                <span key={totalCount} className="flex h-5 min-w-[20px] animate-pop items-center justify-center rounded-full bg-[#ba4f78] px-1 text-[10px] font-bold text-white tabular-nums">
+                <span key={totalCount} className="flex h-5 min-w-[20px] animate-pop items-center justify-center rounded-full bg-el-primary px-1 text-[10px] font-bold text-el-ink tabular-nums">
                   {totalCount}
                 </span>
               )}
@@ -179,7 +224,7 @@ export function HomePage() {
       </header>
 
       {/* La portada se oculta al buscar para que los resultados queden a la vista */}
-      {!query && <Hero products={products} />}
+      {!query && <Hero products={products} chosen={heroImages} />}
       <Ticker items={categories.filter((c) => countsByCategory[c.id]).map((c) => c.name)} />
 
       <main id="catalogo" className="mx-auto max-w-7xl scroll-mt-32 px-4 py-6 sm:px-6 sm:py-8">
@@ -207,7 +252,7 @@ export function HomePage() {
         {(query || activeCategory !== 'all') && (
           <div className="mb-6 flex items-center justify-between rounded-xl bg-white/80 px-4 py-2 text-xs shadow-xs ring-1 ring-black/[0.04]">
             <div className="flex items-center gap-2 text-neutral-600">
-              <Sparkles className="h-3.5 w-3.5 text-[#ba4f78]" />
+              <Sparkles className="h-3.5 w-3.5 text-el-strong" />
               <span>
                 Mostrando <strong>{filteredProducts.length}</strong> modelos
                 {activeCategory !== 'all' && <span> en {activeCategoryMeta?.name}</span>}
@@ -216,7 +261,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={resetFilters}
-              className="font-bold text-[#ba4f78] hover:underline"
+              className="font-bold text-el-strong hover:underline"
             >
               Ver todos
             </button>
@@ -242,17 +287,33 @@ export function HomePage() {
           </div>
         )}
 
-        {/* CUADRÍCULA DE PRODUCTOS (Limpia y espaciosa como en la imagen) */}
-        {!loading && filteredProducts.length > 0 && (
-          <div key={activeCategory} className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
-            {filteredProducts.map((p, idx) => (
-              <div key={p.id} className="reveal grid">
-                <div className="grid animate-enter" style={{ animationDelay: `${Math.min(idx, 7) * 50}ms` }}>
-                  <ProductCard product={p} priority={idx < 4} />
+        {!loading && showSections && (
+          <div className="space-y-16">
+            {sections.map((section) => (
+              <section key={section.id} aria-label={section.name}>
+                <div className="reveal mb-6 flex flex-col items-center text-center">
+                  <Crown onScroll className="w-24 text-el-strong" />
+                  <h2 className="mt-2 text-2xl font-bold text-neutral-900 sm:text-3xl">{section.name}</h2>
                 </div>
-              </div>
+                {renderGrid(section.preview, 0)}
+                {section.total > section.preview.length && (
+                  <div className="mt-6 text-center">
+                    <button
+                      type="button"
+                      onClick={() => openSection(section.id)}
+                      className="inline-flex min-h-11 items-center rounded-full bg-el-primary px-6 text-sm font-bold text-el-ink transition duration-150 hover:bg-el-hover active:scale-[0.98]"
+                    >
+                      Ver los {section.total} modelos
+                    </button>
+                  </div>
+                )}
+              </section>
             ))}
           </div>
+        )}
+
+        {!loading && !showSections && filteredProducts.length > 0 && (
+          <div key={activeCategory}>{renderGrid(filteredProducts, 4)}</div>
         )}
 
         {/* Sin resultados */}
@@ -263,7 +324,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={resetFilters}
-              className="mt-4 rounded-xl bg-[#ba4f78] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#9e3660] active:scale-95"
+              className="mt-4 rounded-xl bg-el-primary px-4 py-2 text-xs font-bold text-el-ink shadow-xs transition hover:bg-el-hover active:scale-95"
             >
               Restablecer catálogo
             </button>
@@ -280,7 +341,7 @@ export function HomePage() {
           <button
             type="button"
             onClick={openCart}
-            className="flex items-center gap-2 rounded-full bg-[#ba4f78] px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-rose-900/25 transition-all hover:bg-[#9e3660] hover:scale-105 active:scale-95"
+            className="flex items-center gap-2 rounded-full bg-el-primary px-4 py-2.5 text-xs font-bold text-el-ink shadow-lg shadow-rose-900/10 transition-all hover:bg-el-hover hover:scale-105 active:scale-95"
           >
             <ShoppingBag className="h-4 w-4" />
             <span>Ver Carrito ({totalCount})</span>

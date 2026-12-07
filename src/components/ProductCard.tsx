@@ -32,7 +32,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
   }
 
   return (
-    <div className="group relative flex flex-col justify-between overflow-hidden rounded-2xl bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_12px_24px_rgba(214,122,157,0.12)] hover:ring-[color:var(--el-primary)]/40">
+    <div className="group relative flex flex-col justify-between overflow-hidden rounded-2xl bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_12px_24px_rgba(214,122,157,0.12)] hover:ring-el-strong/40">
       {/* Insignia superior: Stock / Descuento */}
       <div className="absolute left-3.5 top-3.5 z-10 flex items-center gap-1.5">
         {isOutOfStock ? (
@@ -40,7 +40,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
             Agotado
           </span>
         ) : (
-          <span className="rounded-lg bg-emerald-500 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white shadow-xs">
+          <span className="rounded-lg bg-el-blush px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-el-ink shadow-xs">
             {modelBadge}
           </span>
         )}
@@ -81,7 +81,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
               type="button"
               onClick={handleAddToCart}
               title="Agregar al carrito"
-              className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ba4f78] text-white shadow-md transition-transform hover:scale-110 active:scale-95"
+              className="flex h-10 w-10 items-center justify-center rounded-xl bg-el-primary text-el-ink shadow-md transition-transform hover:scale-110 active:scale-95"
             >
               <ShoppingBag className="h-4 w-4" />
             </button>
@@ -99,14 +99,14 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
         </Link>
 
         {/* Estrellas decorativas de calidad */}
-        <div className="mt-1.5 flex items-center gap-0.5 text-[#e59bb6]">
+        <div className="mt-1.5 flex items-center gap-0.5 text-el-accent">
           {Array.from({ length: 5 }).map((_, i) => (
             <Star key={i} className="h-3.5 w-3.5 fill-current" />
           ))}
         </div>
 
         {/* Precio en tipografía limpia y tabular */}
-        <div className="mt-2 text-sm font-bold text-[#ba4f78] tabular-nums sm:text-base">
+        <div className="mt-2 text-sm font-bold text-el-strong tabular-nums sm:text-base">
           {formatPrice(product.price)}
         </div>
 
@@ -121,8 +121,8 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
               isOutOfStock
                 ? 'cursor-not-allowed bg-neutral-100 text-neutral-400 border border-black/5'
                 : justAdded
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'border border-black/[0.1] bg-white text-neutral-800 shadow-xs hover:border-[#ba4f78] hover:bg-[#ba4f78] hover:text-white',
+                  ? 'bg-emerald-100 text-emerald-900 shadow-xs'
+                  : 'border border-black/[0.1] bg-white text-neutral-800 shadow-xs hover:border-el-strong hover:bg-el-primary hover:text-el-ink',
             ].join(' ')}
           >
             {justAdded ? (

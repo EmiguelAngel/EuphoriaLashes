@@ -91,7 +91,7 @@ export function Footer({ categories = [], onSelectCategory }: FooterProps) {
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-black/[0.06] pt-6 text-xs text-neutral-600 sm:flex-row">
           <p>© {new Date().getFullYear()} Euphoria Lashes. Todos los derechos reservados.</p>
           <p className="flex items-center gap-1">
-            Hecho con <Heart className="h-3.5 w-3.5 fill-[color:var(--el-primary)] text-[color:var(--el-primary)]" /> para amantes de las pestañas
+            Hecho con <Heart className="h-3.5 w-3.5 fill-[color:var(--el-primary)] text-el-strong" /> para amantes de las pestañas
           </p>
         </div>
       </div>

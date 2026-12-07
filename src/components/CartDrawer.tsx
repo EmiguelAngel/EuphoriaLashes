@@ -54,7 +54,7 @@ export function CartDrawer() {
           {/* Header */}
           <div className="flex items-center justify-between border-b border-black/[0.06] px-5 py-4">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-[color:var(--el-primary)]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-el-strong">
                 <ShoppingBag className="h-5 w-5" />
               </div>
               <div>
@@ -91,7 +91,7 @@ export function CartDrawer() {
                 <button
                   type="button"
                   onClick={closeCart}
-                  className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#ba4f78] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#9e3660] active:scale-95"
+                  className="mt-6 inline-flex items-center gap-2 rounded-xl bg-el-primary px-4 py-2.5 text-xs font-bold text-el-ink shadow-xs transition hover:bg-el-hover active:scale-95"
                 >
                   <span>Explorar modelos</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -170,7 +170,7 @@ export function CartDrawer() {
                           )}
 
                           {/* Precio subtotal por producto */}
-                          <span className="text-xs font-bold text-[#ba4f78] tabular-nums">
+                          <span className="text-xs font-bold text-el-strong tabular-nums">
                             {formatPrice(product.price * quantity)}
                           </span>
                         </div>

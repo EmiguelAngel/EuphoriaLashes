@@ -68,13 +68,13 @@ export const CATEGORIES: Record<string, CategoryMeta> = DEFAULT_CATEGORIES.reduc
 )
 
 export const PASTEL_PALETTES = [
-  { bg: 'bg-[#fee8f0]', border: 'border-[#f8b4cd]', text: 'text-[#9c3360]' },
-  { bg: 'bg-[#fae8ff]', border: 'border-[#f0abfc]', text: 'text-[#86198f]' },
-  { bg: 'bg-[#ffe4e6]', border: 'border-[#fda4af]', text: 'text-[#9f1239]' },
-  { bg: 'bg-[#ede9fe]', border: 'border-[#c4b5fd]', text: 'text-[#5b21b6]' },
-  { bg: 'bg-[#fef3c7]', border: 'border-[#fde68a]', text: 'text-[#92400e]' },
-  { bg: 'bg-[#dcfce7]', border: 'border-[#86efac]', text: 'text-[#166534]' },
-  { bg: 'bg-[#e0f2fe]', border: 'border-[#7dd3fc]', text: 'text-[#0369a1]' },
+  { bg: 'bg-[#f6d5df]', border: 'border-[#e8b4c6]', text: 'text-[#5c2a41]' },
+  { bg: 'bg-[#f9e1e6]', border: 'border-[#ecc3cd]', text: 'text-[#5c2a41]' },
+  { bg: 'bg-[#f3dbea]', border: 'border-[#dfbcd4]', text: 'text-[#5c2a41]' },
+  { bg: 'bg-[#fbe3dc]', border: 'border-[#eec6bb]', text: 'text-[#5c2a41]' },
+  { bg: 'bg-[#efe0f1]', border: 'border-[#d6bfdc]', text: 'text-[#5c2a41]' },
+  { bg: 'bg-[#f8d9e8]', border: 'border-[#e9b7d0]', text: 'text-[#5c2a41]' },
+  { bg: 'bg-[#f5e6e1]', border: 'border-[#e0c8c0]', text: 'text-[#5c2a41]' },
 ]
 
 export const EFFECTS_FILTER: { id: LashEffect; label: string }[] = [
