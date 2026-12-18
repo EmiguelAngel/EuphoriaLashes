@@ -41,6 +41,10 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
 
     const text = await res.text().catch(() => '')
     let msg = text || `HTTP ${res.status}`
+    // Render dormido o caído responde 502/503, y Cloudflare 429 si se insiste.
+    if ([429, 502, 503].includes(res.status)) {
+      throw new Error('El servidor no responde: puede estar despertando. Espera un minuto e inténtalo de nuevo.')
+    }
     // Si el proxy devuelve HTML (index.html / páginas de error), evita imprimirlo completo.
     if (msg.trim().startsWith('<!doctype html') || msg.trim().startsWith('<html')) {
       msg = `HTTP ${res.status}`

@@ -211,7 +211,8 @@ export function AdminPage() {
   const rows = useMemo(() => {
     const filtered =
       catFilter === 'all' ? products : products.filter((p) => getProductCategory(p) === catFilter)
-    return sortProducts(lowOnly ? filtered.filter((p) => p.stock <= LOW_STOCK) : filtered, allCategories)
+    // Solo por número de referencia: agrupar por categoría hacía saltar del 12 al 25.
+    return sortProducts(lowOnly ? filtered.filter((p) => p.stock <= LOW_STOCK) : filtered, allCategories, false)
   }, [products, allCategories, catFilter, lowOnly])
 
   async function onAdjustStock(id: string, delta: number) {

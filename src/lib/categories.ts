@@ -127,8 +127,13 @@ export function extractProductRefNumber(name: string): number | null {
  * Ordena productos agrupándolos por categoría/modelo (según el orden de pestañas)
  * y luego por número de referencia / nombre natural, evitando que nuevas
  * referencias queden regadas al principio por fecha de creación.
+ * Con `groupByCategory` en false se ordena solo por número de referencia (1, 2, 3…).
  */
-export function sortProducts(products: readonly Product[], categories: readonly Category[]): Product[] {
+export function sortProducts(
+  products: readonly Product[],
+  categories: readonly Category[],
+  groupByCategory = true,
+): Product[] {
   const categoryRank = new Map<string, number>()
   categories.forEach((c, index) => {
     categoryRank.set(c.id, index)
@@ -138,12 +143,14 @@ export function sortProducts(products: readonly Product[], categories: readonly 
     const catA = getProductCategory(a)
     const catB = getProductCategory(b)
 
-    const rankA = categoryRank.get(catA) ?? Number.MAX_SAFE_INTEGER
-    const rankB = categoryRank.get(catB) ?? Number.MAX_SAFE_INTEGER
-    if (rankA !== rankB) return rankA - rankB
+    if (groupByCategory) {
+      const rankA = categoryRank.get(catA) ?? Number.MAX_SAFE_INTEGER
+      const rankB = categoryRank.get(catB) ?? Number.MAX_SAFE_INTEGER
+      if (rankA !== rankB) return rankA - rankB
 
-    const catCmp = referenceCollator.compare(catA, catB)
-    if (catCmp !== 0) return catCmp
+      const catCmp = referenceCollator.compare(catA, catB)
+      if (catCmp !== 0) return catCmp
+    }
 
     const refA = extractProductRefNumber(a.name)
     const refB = extractProductRefNumber(b.name)
