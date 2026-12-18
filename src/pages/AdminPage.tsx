@@ -1,4 +1,4 @@
-import { Plus, Trash2, Pencil, Layers, PlusCircle, ArrowLeft, Minus, ImageOff, Images } from 'lucide-react'
+import { Plus, Trash2, Pencil, Layers, PlusCircle, ArrowLeft, Minus, ImageOff, Images, Wallet } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
@@ -397,6 +397,14 @@ export function AdminPage() {
               <span>Ver tienda</span>
             </Link>
 
+            <Link
+              to="/admin/finanzas"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-black/10 bg-white px-3.5 py-2 text-xs font-semibold text-neutral-800 shadow-sm transition hover:bg-black/5"
+            >
+              <Wallet className="h-4 w-4 text-el-strong" />
+              <span>Ingresos y gastos</span>
+            </Link>
+
             <Button onClick={() => setHeroOpen(true)} className="px-3.5 py-2 text-xs">
               <Images className="mr-1 h-4 w-4 text-el-strong" />
               <span>Portada</span>
@@ -478,7 +486,8 @@ export function AdminPage() {
 
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-neutral-600">
-            Al completar una venta, toca <strong>−</strong> una vez por cada unidad vendida. Se guarda al instante.
+            Registra las ventas en <Link to="/admin/finanzas" className="font-bold text-el-strong underline">Ingresos y gastos</Link>: suman el dinero y
+            descuentan el stock. Usa <strong>−</strong> y <strong>+</strong> solo para corregir el inventario.
           </p>
           <button
             type="button"

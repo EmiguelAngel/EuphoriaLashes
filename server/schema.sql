@@ -27,3 +27,5 @@ create index if not exists admin_users_email_lower_idx on public.admin_users (lo
 -- Ajustes de la tienda (fotos de la portada). El servidor la crea al arrancar si falta.
 create table if not exists public.site_settings (key text primary key, value jsonb not null);
 alter table public.site_settings enable row level security;
+
+-- La tabla public.finances (ingresos y gastos) la crea el servidor al arrancar: ver server/index.mjs.

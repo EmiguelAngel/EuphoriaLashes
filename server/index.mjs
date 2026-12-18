@@ -410,6 +410,118 @@ app.put('/api/hero', requireAdmin, async (req, res) => {
   }
 })
 
+// Ingresos y gastos. En una venta, category guarda la nota.
+const financesReady = pool
+  .query(
+    `create table if not exists public.finances (
+      id uuid primary key default gen_random_uuid(),
+      kind text not null check (kind in ('income','expense')),
+      date date not null,
+      concept text not null,
+      category text not null default '',
+      product_id uuid references public.products(id) on delete set null,
+      quantity integer not null default 1 check (quantity > 0),
+      unit_value numeric not null check (unit_value >= 0),
+      stock_deducted boolean not null default false,
+      created_at timestamptz not null default now()
+    )`,
+  )
+  .then(() => pool.query('alter table public.finances enable row level security'))
+  .catch((e) => console.error('No se pudo preparar finances:', e.message))
+
+const isoDate = z.string().regex(/^20\d\d-\d\d-\d\d$/).refine((d) => {
+  const t = Date.parse(`${d}T00:00:00Z`)
+  return !Number.isNaN(t) && new Date(t).toISOString().startsWith(d)
+})
+const money = z.number().int().nonnegative().max(1_000_000_000)
+const EntrySchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('income'),
+    date: isoDate,
+    productId: z.string().uuid(),
+    quantity: z.number().int().min(1).max(1000),
+    unitValue: money.nullable(),
+    deductStock: z.boolean(),
+    note: z.string().trim().max(120),
+  }),
+  z.object({
+    kind: z.literal('expense'),
+    date: isoDate,
+    concept: z.string().trim().min(2).max(120),
+    category: z.string().trim().min(1).max(40),
+    unitValue: money.positive(),
+  }),
+])
+
+const entryColumns = `id, kind, to_char(date, 'YYYY-MM-DD') as date, concept, category, quantity, unit_value::float8 as "unitValue", stock_deducted as "stockDeducted"`
+
+app.get('/api/finances', requireAdmin, async (req, res) => {
+  const month = String(req.query.month ?? '')
+  if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(month)) return res.status(400).json({ error: 'Mes inválido' })
+  try {
+    await financesReady
+    const { rows } = await pool.query(
+      `select ${entryColumns} from public.finances
+       where date >= $1::date and date < $1::date + interval '1 month'
+       order by finances.date desc, created_at desc`,
+      [`${month}-01`],
+    )
+    res.json(rows)
+  } catch (e) {
+    res.status(500).json({ error: e instanceof Error ? e.message : 'DB error' })
+  }
+})
+
+app.post('/api/finances', requireAdmin, async (req, res) => {
+  const parsed = EntrySchema.safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'Revisa los datos del registro' })
+  const d = parsed.data
+  try {
+    await financesReady
+    if (d.kind === 'expense') {
+      const { rows } = await pool.query(
+        `insert into public.finances (kind, date, concept, category, unit_value)
+         values ('expense', $1, $2, $3, $4) returning ${entryColumns}`,
+        [d.date, d.concept, d.category, d.unitValue],
+      )
+      return res.status(201).json(rows[0])
+    }
+    // Una sola sentencia: o se descuenta el stock y queda la venta, o no pasa nada.
+    const source = d.deductStock
+      ? 'update public.products set stock = stock - $2::int where id = $1 and stock >= $2::int returning id, name, price'
+      : 'select id, name, price from public.products where id = $1'
+    const { rows } = await pool.query(
+      `with p as (${source})
+       insert into public.finances (kind, date, concept, category, product_id, quantity, unit_value, stock_deducted)
+       select 'income', $3::date, p.name, $4::text, p.id, $2::int, coalesce($5::numeric, p.price), $6::boolean from p
+       returning ${entryColumns}`,
+      [d.productId, d.quantity, d.date, d.note, d.unitValue, d.deductStock],
+    )
+    if (!rows[0]) return res.status(409).json({ error: 'No hay stock suficiente o el producto ya no existe' })
+    if (d.deductStock) broadcastProductsChanged()
+    res.status(201).json(rows[0])
+  } catch (e) {
+    res.status(500).json({ error: e instanceof Error ? e.message : 'DB error' })
+  }
+})
+
+app.delete('/api/finances/:id', requireAdmin, async (req, res) => {
+  if (!z.string().uuid().safeParse(req.params.id).success) return res.status(400).json({ error: 'Registro inválido' })
+  try {
+    await financesReady
+    // Borrar y devolver al stock van juntos, así un doble clic no suma dos veces.
+    await pool.query(
+      `with d as (delete from public.finances where id = $1 returning product_id, quantity, stock_deducted)
+       update public.products p set stock = p.stock + d.quantity from d where d.stock_deducted and p.id = d.product_id`,
+      [req.params.id],
+    )
+    broadcastProductsChanged()
+    res.status(204).end()
+  } catch (e) {
+    res.status(500).json({ error: e instanceof Error ? e.message : 'DB error' })
+  }
+})
+
 app.get('/api/categories', async (_req, res) => {
   try {
     const { rows } = await pool.query('select * from public.categories order by position asc, created_at asc')

@@ -9,6 +9,8 @@ import { CartDrawer } from './components/CartDrawer'
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })))
 const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage })))
 
+const FinancePage = lazy(() => import('./pages/FinancePage').then((m) => ({ default: m.FinancePage })))
+
 function RequireAdmin({ children }: { children: React.ReactElement }) {
   const [status, setStatus] = useState<'checking' | 'ok' | 'no'>('checking')
 
@@ -50,6 +52,14 @@ export default function App() {
             element={
               <RequireAdmin>
                 <AdminPage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/admin/finanzas"
+            element={
+              <RequireAdmin>
+                <FinancePage />
               </RequireAdmin>
             }
           />
