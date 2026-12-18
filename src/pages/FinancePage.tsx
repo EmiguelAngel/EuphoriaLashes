@@ -93,7 +93,7 @@ export function FinancePage() {
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const emptySale = { date: today, productId: '', quantity: '1', price: '', deductStock: true, note: '' }
+  const emptySale = { productId: '', quantity: '1' }
   const emptyExpense = { date: today, concept: '', category: EXPENSE_CATEGORIES[0], value: '' }
   const [sale, setSale] = useState(emptySale)
   const [expense, setExpense] = useState(emptyExpense)
@@ -192,12 +192,12 @@ export function FinancePage() {
                 e,
                 {
                   kind: 'income',
-                  date: sale.date,
+                  date: today,
                   productId: sale.productId,
                   quantity: Number(sale.quantity),
-                  unitValue: sale.price.trim() ? pesos(sale.price) : null,
-                  deductStock: sale.deductStock,
-                  note: sale.note,
+                  unitValue: null, // el servidor toma el precio del catálogo
+                  deductStock: true,
+                  note: '',
                 },
                 () => setSale(emptySale),
               )
@@ -210,22 +210,23 @@ export function FinancePage() {
                   Elige uno
                 </option>
                 {products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} · {formatPrice(p.price)} · quedan {p.stock}
+                  <option key={p.id} value={p.id} disabled={p.stock <= 0}>
+                    {p.name} · {formatPrice(p.price)} · {p.stock > 0 ? `quedan ${p.stock}` : 'agotado'}
                   </option>
                 ))}
               </select>
             </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <TextField label="Unidades" type="number" required min={1} max={sale.deductStock && selected ? selected.stock : 1000} value={sale.quantity} onChange={(e) => setSale({ ...sale, quantity: e.target.value })} />
-              <TextField label="Fecha" type="date" required max={today} value={sale.date} onChange={(e) => setSale({ ...sale, date: e.target.value })} />
-            </div>
-            <TextField label="Precio por unidad (vacío = el actual)" inputMode="numeric" pattern="[$ ]*[0-9.]*" title="Solo pesos, sin decimales" placeholder={selected ? String(selected.price) : ''} value={sale.price} onChange={(e) => setSale({ ...sale, price: e.target.value })} />
-            <TextField label="Nota (opcional)" maxLength={120} value={sale.note} onChange={(e) => setSale({ ...sale, note: e.target.value })} />
-            <label className="flex min-h-11 items-center gap-3 text-sm font-semibold text-neutral-800">
-              <input type="checkbox" className="size-5 accent-el-strong" checked={sale.deductStock} onChange={(e) => setSale({ ...sale, deductStock: e.target.checked })} />
-              Descontar del stock
-            </label>
+            <TextField label="Cantidad" type="number" required min={1} max={selected?.stock ?? 1000} value={sale.quantity} onChange={(e) => setSale({ ...sale, quantity: e.target.value })} />
+            <p className="text-sm text-neutral-700" aria-live="polite">
+              {selected ? (
+                <>
+                  {formatPrice(selected.price)} c/u · Total{' '}
+                  <strong className="tabular-nums">{formatPrice(selected.price * (Number(sale.quantity) || 0))}</strong>
+                </>
+              ) : (
+                'El precio se toma del catálogo y el stock se descuenta solo.'
+              )}
+            </p>
             <Button variant="primary" type="submit" disabled={busy}>
               Registrar venta
             </Button>
