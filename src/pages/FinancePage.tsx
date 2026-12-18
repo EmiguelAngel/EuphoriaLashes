@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { Link } from 'react-router-dom'
 import { Button } from '../components/Button'
 import { TextField } from '../components/TextField'
-import { EXPENSE_CATEGORIES, entryTotal, summarize, todayInBogota, type Entry, type NewEntry } from '../lib/finance'
+import { EXPENSE_CATEGORIES, PAYMENT_METHODS, entryTotal, summarize, todayInBogota, type Entry, type NewEntry, type PaymentMethod } from '../lib/finance'
 import { createEntry, deleteEntry, listEntries } from '../lib/financeApi'
 import { formatPrice } from '../lib/format'
 import { listProducts } from '../lib/products'
@@ -93,7 +93,7 @@ export function FinancePage() {
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const emptySale = { productId: '', quantity: '1' }
+  const emptySale = { productId: '', quantity: '1', method: '' as PaymentMethod | '' }
   const emptyExpense = { date: today, concept: '', category: EXPENSE_CATEGORIES[0], value: '' }
   const [sale, setSale] = useState(emptySale)
   const [expense, setExpense] = useState(emptyExpense)
@@ -174,8 +174,10 @@ export function FinancePage() {
           <p className="text-sm text-neutral-600">{error ? 'No se pudieron cargar las cifras.' : 'Cargando…'}</p>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
               <Stat label="Ingresos del mes" value={formatPrice(summary.income)} />
+              <Stat label="Efectivo" value={formatPrice(summary.byMethod.efectivo)} />
+              <Stat label="Transferencias" value={formatPrice(summary.byMethod.transferencia)} />
               <Stat label="Gastos del mes" value={formatPrice(summary.expense)} />
               <Stat label="Balance" value={formatPrice(summary.balance)} alert={summary.balance < 0} />
               <Stat label="Unidades vendidas" value={String(summary.units)} />
@@ -198,6 +200,7 @@ export function FinancePage() {
                   unitValue: null, // el servidor toma el precio del catálogo
                   deductStock: true,
                   note: '',
+                  paymentMethod: sale.method as PaymentMethod,
                 },
                 () => setSale(emptySale),
               )
@@ -217,6 +220,19 @@ export function FinancePage() {
               </select>
             </Field>
             <TextField label="Cantidad" type="number" required min={1} max={selected?.stock ?? 1000} value={sale.quantity} onChange={(e) => setSale({ ...sale, quantity: e.target.value })} />
+            <fieldset className="space-y-1">
+              <legend className="text-xs font-medium text-neutral-700">Medio de pago</legend>
+              <div className="flex gap-2">
+                {PAYMENT_METHODS.map((m) => (
+                  <label key={m} className="relative flex-1">
+                    <input type="radio" name="method" required value={m} checked={sale.method === m} onChange={() => setSale({ ...sale, method: m })} className="peer sr-only" />
+                    <span className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-white text-sm font-semibold capitalize text-neutral-700 shadow-sm ring-1 ring-black/10 transition peer-checked:bg-el-primary peer-checked:text-el-ink peer-checked:ring-2 peer-checked:ring-el-strong peer-focus-visible:ring-2 peer-focus-visible:ring-el-strong">
+                      {m}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <p className="text-sm text-neutral-700" aria-live="polite">
               {selected ? (
                 <>
@@ -274,7 +290,7 @@ export function FinancePage() {
                       {e.kind === 'income' ? `${e.quantity} × ${e.concept}` : e.concept}
                     </div>
                     <div className="text-xs text-neutral-600">
-                      {e.date.split('-').reverse().join('/')} · {e.kind === 'income' ? 'Venta' : `Gasto, ${e.category}`}
+                      {e.date.split('-').reverse().join('/')} · {e.kind === 'income' ? `Venta${e.paymentMethod ? `, ${e.paymentMethod}` : ''}` : `Gasto, ${e.category}`}
                       {e.kind === 'income' && e.category ? ` · ${e.category}` : ''}
                     </div>
                   </div>

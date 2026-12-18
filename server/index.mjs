@@ -426,6 +426,7 @@ const financesReady = pool
       created_at timestamptz not null default now()
     )`,
   )
+  .then(() => pool.query('alter table public.finances add column if not exists payment_method text'))
   .then(() => pool.query('alter table public.finances enable row level security'))
   .catch((e) => console.error('No se pudo preparar finances:', e.message))
 
@@ -443,6 +444,7 @@ const EntrySchema = z.discriminatedUnion('kind', [
     unitValue: money.nullable(),
     deductStock: z.boolean(),
     note: z.string().trim().max(120),
+    paymentMethod: z.enum(['efectivo', 'transferencia']),
   }),
   z.object({
     kind: z.literal('expense'),
@@ -453,7 +455,7 @@ const EntrySchema = z.discriminatedUnion('kind', [
   }),
 ])
 
-const entryColumns = `id, kind, to_char(date, 'YYYY-MM-DD') as date, concept, category, quantity, unit_value::float8 as "unitValue", stock_deducted as "stockDeducted"`
+const entryColumns = `id, kind, to_char(date, 'YYYY-MM-DD') as date, concept, category, quantity, unit_value::float8 as "unitValue", stock_deducted as "stockDeducted", payment_method as "paymentMethod"`
 
 app.get('/api/finances', requireAdmin, async (req, res) => {
   const month = String(req.query.month ?? '')
@@ -492,10 +494,10 @@ app.post('/api/finances', requireAdmin, async (req, res) => {
       : 'select id, name, price from public.products where id = $1'
     const { rows } = await pool.query(
       `with p as (${source})
-       insert into public.finances (kind, date, concept, category, product_id, quantity, unit_value, stock_deducted)
-       select 'income', $3::date, p.name, $4::text, p.id, $2::int, coalesce($5::numeric, p.price), $6::boolean from p
+       insert into public.finances (kind, date, concept, category, product_id, quantity, unit_value, stock_deducted, payment_method)
+       select 'income', $3::date, p.name, $4::text, p.id, $2::int, coalesce($5::numeric, p.price), $6::boolean, $7::text from p
        returning ${entryColumns}`,
-      [d.productId, d.quantity, d.date, d.note, d.unitValue, d.deductStock],
+      [d.productId, d.quantity, d.date, d.note, d.unitValue, d.deductStock, d.paymentMethod],
     )
     if (!rows[0]) return res.status(409).json({ error: 'No hay stock suficiente o el producto ya no existe' })
     if (d.deductStock) broadcastProductsChanged()
