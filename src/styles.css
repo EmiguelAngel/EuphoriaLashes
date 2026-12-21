@@ -194,3 +194,22 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* --- Nieve --- */
+.snowflake {
+  animation: snowfall linear infinite;
+  will-change: transform;
+}
+@keyframes snowfall {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(var(--drift), 110vh, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snow {
+    display: none;
+  }
+}

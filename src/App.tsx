@@ -1,10 +1,11 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { HomePage } from './pages/HomePage'
 import { ProductDetailPage } from './pages/ProductDetailPage'
 import { clearAdminToken, verifyAdminSession } from './lib/auth'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { CartProvider } from './lib/cart'
 import { CartDrawer } from './components/CartDrawer'
+import { Snow } from './components/Snow'
 
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })))
 const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage })))
@@ -40,8 +41,10 @@ function RequireAdmin({ children }: { children: React.ReactElement }) {
 }
 
 export default function App() {
+  const inAdmin = useLocation().pathname.startsWith('/admin')
   return (
     <CartProvider>
+      {inAdmin ? null : <Snow />}
       <Suspense fallback={null}>
         <Routes>
           <Route path="/" element={<HomePage />} />

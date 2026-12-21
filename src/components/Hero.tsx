@@ -25,7 +25,7 @@ export function Hero({ products, chosen }: { products: Product[]; chosen: string
       <div className="flex flex-col items-center text-center md:items-start md:text-left">
         <Crown className="w-40 animate-enter text-el-strong" />
         <h1 className="mt-3 animate-enter text-4xl font-bold leading-[1.05] text-neutral-900 [animation-delay:150ms] sm:text-6xl">
-          Nuestras pestañas
+          Nuestros productos
         </h1>
         <p className="mt-4 max-w-md animate-enter text-sm leading-relaxed text-neutral-600 [animation-delay:300ms] sm:text-base">
           Selecciona tu modelo favorito y haz tu pedido directo a nuestro WhatsApp con disponibilidad inmediata.
