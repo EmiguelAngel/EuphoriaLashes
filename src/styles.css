@@ -205,7 +205,7 @@ body {
     transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translate3d(var(--drift), 110vh, 0);
+    transform: translate3d(var(--drift), 110vh, 0) rotate(var(--spin));
   }
 }
 @media (prefers-reduced-motion: reduce) {
