@@ -57,6 +57,7 @@ const ProductSchema = z.object({
   stock: z.number().int().nonnegative(),
   image_url: z.string().nullable().optional(),
   images: z.array(z.string()).optional(),
+  active: z.boolean().optional(),
 })
 
 const CategorySchema = z.object({
@@ -157,6 +158,7 @@ function mapProduct(row) {
     stock: row.stock,
     image_url,
     images,
+    active: row.active !== false,
     created_at: row.created_at,
   }
 }
@@ -165,6 +167,17 @@ const server = http.createServer(app)
 const io = new Server(server, { cors: { origin: true } })
 
 let cachedProducts = null
+
+// Un producto agotado se oculta solo de la tienda; el admin lo vuelve a activar cuando repone.
+const productsReady = pool
+  .query('alter table public.products add column if not exists active boolean not null default true')
+  .then(() => pool.query('update public.products set active = false where stock <= 0 and active'))
+  .catch((e) => console.error('No se pudo preparar products.active:', e.message))
+
+function isAdminRequest(req) {
+  const raw = req.headers.authorization
+  return !!raw && raw.startsWith('Bearer ') && isValidToken(raw.slice('Bearer '.length).trim())
+}
 
 function broadcastProductsChanged() {
   cachedProducts = null
@@ -265,19 +278,21 @@ app.post('/api/upload', requireAdmin, (req, res) => {
 
 app.get('/api/products', async (req, res) => {
   const search = typeof req.query.search === 'string' ? req.query.search.trim() : ''
-  if (!search && cachedProducts) {
+  // El admin pide ?all=1 para ver también los desactivados; la tienda solo los activos.
+  const all = req.query.all === '1' && isAdminRequest(req)
+  if (!search && !all && cachedProducts) {
     return res.json(cachedProducts)
   }
-  
+
   try {
+    await productsReady
+    const where = [all ? '' : 'active', search ? 'name ilike $1' : ''].filter(Boolean).join(' and ')
     const { rows } = await pool.query(
-      search
-        ? 'select * from public.products where name ilike $1 order by created_at desc'
-        : 'select * from public.products order by created_at desc',
+      `select * from public.products${where ? ` where ${where}` : ''} order by created_at desc`,
       search ? [`%${search}%`] : [],
     )
     const results = rows.map(mapProduct)
-    if (!search) cachedProducts = results
+    if (!search && !all) cachedProducts = results
     res.json(results)
   } catch (e) {
     res.status(500).json({ error: e instanceof Error ? e.message : 'DB error' })
@@ -287,8 +302,9 @@ app.get('/api/products', async (req, res) => {
 app.get('/api/products/:id', async (req, res) => {
   const id = req.params.id
   try {
+    await productsReady
     const { rows } = await pool.query('select * from public.products where id = $1', [id])
-    if (!rows[0]) return res.status(404).json({ error: 'Not found' })
+    if (!rows[0] || (rows[0].active === false && !isAdminRequest(req))) return res.status(404).json({ error: 'Not found' })
     res.json(mapProduct(rows[0]))
   } catch (e) {
     res.status(500).json({ error: e instanceof Error ? e.message : 'DB error' })
@@ -302,8 +318,8 @@ app.post('/api/products', requireAdmin, async (req, res) => {
   const { images, image_url } = normalizeImagesPayload(p)
   try {
     const { rows } = await pool.query(
-      'insert into public.products (name, description, category, price, stock, image_url, images) values ($1,$2,$3,$4,$5,$6,$7::jsonb) returning *',
-      [p.name, p.description ?? null, p.category ?? null, p.price, p.stock, image_url, JSON.stringify(images)],
+      'insert into public.products (name, description, category, price, stock, image_url, images, active) values ($1,$2,$3,$4,$5,$6,$7::jsonb,$8) returning *',
+      [p.name, p.description ?? null, p.category ?? null, p.price, p.stock, image_url, JSON.stringify(images), p.stock > 0 && p.active !== false],
     )
     broadcastProductsChanged()
     res.status(201).json(mapProduct(rows[0]))
@@ -318,6 +334,8 @@ app.patch('/api/products/:id', requireAdmin, async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
 
   const patch = applyGalleryPatch(parsed.data)
+  if (patch.stock === 0) patch.active = false
+  const activating = patch.active === true && patch.stock === undefined
   const fields = []
   const values = []
   let i = 1
@@ -335,10 +353,14 @@ app.patch('/api/products/:id', requireAdmin, async (req, res) => {
 
   try {
     const { rows } = await pool.query(
-      `update public.products set ${fields.join(', ')} where id = $${i} returning *`,
+      `update public.products set ${fields.join(', ')} where id = $${i}${activating ? ' and stock > 0' : ''} returning *`,
       values,
     )
-    if (!rows[0]) return res.status(404).json({ error: 'Not found' })
+    if (!rows[0]) {
+      return activating
+        ? res.status(409).json({ error: 'Agrega stock antes de activar el producto' })
+        : res.status(404).json({ error: 'Not found' })
+    }
     broadcastProductsChanged()
     res.json(mapProduct(rows[0]))
   } catch (e) {
@@ -352,7 +374,7 @@ app.post('/api/products/:id/stock', requireAdmin, async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: 'Cantidad inválida' })
   try {
     const { rows } = await pool.query(
-      'update public.products set stock = stock + $2 where id = $1 and stock + $2 >= 0 returning *',
+      'update public.products set stock = stock + $2, active = active and stock + $2 > 0 where id = $1 and stock + $2 >= 0 returning *',
       [req.params.id, parsed.data.delta],
     )
     if (!rows[0]) return res.status(409).json({ error: 'No hay stock suficiente o el producto ya no existe' })
@@ -490,7 +512,7 @@ app.post('/api/finances', requireAdmin, async (req, res) => {
     }
     // Una sola sentencia: o se descuenta el stock y queda la venta, o no pasa nada.
     const source = d.deductStock
-      ? 'update public.products set stock = stock - $2::int where id = $1 and stock >= $2::int returning id, name, price'
+      ? 'update public.products set stock = stock - $2::int, active = active and stock - $2::int > 0 where id = $1 and stock >= $2::int returning id, name, price'
       : 'select id, name, price from public.products where id = $1'
     const { rows } = await pool.query(
       `with p as (${source})

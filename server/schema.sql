@@ -29,3 +29,5 @@ create table if not exists public.site_settings (key text primary key, value jso
 alter table public.site_settings enable row level security;
 
 -- La tabla public.finances (ingresos y gastos) la crea el servidor al arrancar: ver server/index.mjs.
+
+-- products.active (false = oculto en la tienda) lo agrega el servidor al arrancar: ver server/index.mjs.

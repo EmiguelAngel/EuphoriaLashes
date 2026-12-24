@@ -21,6 +21,8 @@ export type Product = {
   image_url: string | null
   /** Galería ordenada (rutas /uploads/… o URLs https) */
   images: string[]
+  /** false = oculto en la tienda (agotado o desactivado a mano); ausente = activo */
+  active?: boolean
   created_at: string
 }
 

@@ -12,15 +12,20 @@ function ensureGallery(p: Product): Product {
   return { ...p, images: imgs, image_url: imgs[0] ?? null }
 }
 
-export async function listProducts(params?: { search?: string }) {
+/** `all` (solo admin) incluye los productos desactivados; la tienda solo recibe los activos. */
+export async function listProducts(params?: { search?: string; all?: boolean }) {
   const search = params?.search?.trim()
-  const qs = search ? `?search=${encodeURIComponent(search)}` : ''
-  const data = await api<Product[]>(`/api/products${qs}`)
+  const qs = new URLSearchParams()
+  if (search) qs.set('search', search)
+  if (params?.all) qs.set('all', '1')
+  const data = await api<Product[]>(`/api/products${qs.size ? `?${qs}` : ''}`, {
+    headers: params?.all ? authHeaders() : undefined,
+  })
   return data.map(ensureGallery)
 }
 
 export async function getProduct(id: string) {
-  const p = await api<Product>(`/api/products/${encodeURIComponent(id)}`)
+  const p = await api<Product>(`/api/products/${encodeURIComponent(id)}`, { headers: authHeaders() })
   return ensureGallery(p)
 }
 

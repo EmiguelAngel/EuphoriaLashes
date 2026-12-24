@@ -99,7 +99,7 @@ export function FinancePage() {
   const [expense, setExpense] = useState(emptyExpense)
 
   const load = useCallback(async () => {
-    const [list, prods] = await Promise.all([listEntries(month), listProducts()])
+    const [list, prods] = await Promise.all([listEntries(month), listProducts({ all: true })])
     setEntries(list)
     setProducts([...prods].sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true })))
   }, [month])

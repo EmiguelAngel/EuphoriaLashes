@@ -1,4 +1,4 @@
-import { Plus, Trash2, Pencil, Layers, PlusCircle, ArrowLeft, Minus, ImageOff, Images, Wallet } from 'lucide-react'
+import { Plus, Trash2, Pencil, Layers, PlusCircle, ArrowLeft, Minus, ImageOff, Images, Wallet, Eye, EyeOff } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
@@ -109,6 +109,33 @@ function ProductThumb({ product }: { product: Product }) {
 const stepClass =
   'flex h-10 w-10 items-center justify-center rounded-lg text-neutral-700 transition duration-100 hover:bg-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-el-strong disabled:pointer-events-none disabled:opacity-30'
 
+function HiddenBadge() {
+  return (
+    <span className="rounded-full bg-neutral-200 px-2 py-0.5 text-[10px] font-bold text-neutral-700">
+      Oculto en la tienda
+    </span>
+  )
+}
+
+/** Activa o desactiva el producto en la tienda. Sin stock no se puede activar. */
+function ActiveButton({ product, busy, onToggle }: { product: Product; busy: boolean; onToggle: () => void }) {
+  const hidden = product.active === false
+  const noStock = hidden && product.stock <= 0
+  return (
+    <Button
+      type="button"
+      variant={hidden && !noStock ? 'primary' : 'secondary'}
+      onClick={onToggle}
+      disabled={busy || noStock}
+      title={noStock ? 'Suma stock para poder activarlo' : hidden ? 'Mostrar en la tienda' : 'Ocultar de la tienda'}
+      className="px-3 text-xs"
+    >
+      {hidden ? <Eye className="mr-1 h-4 w-4" /> : <EyeOff className="mr-1 h-4 w-4" />}
+      {hidden ? 'Activar' : 'Desactivar'}
+    </Button>
+  )
+}
+
 function StockControl({
   product,
   busy,
@@ -178,16 +205,18 @@ export function AdminPage() {
   const [creatingCat, setCreatingCat] = useState(false)
   const [catFilter, setCatFilter] = useState('all')
   const [lowOnly, setLowOnly] = useState(false)
+  const [hiddenOnly, setHiddenOnly] = useState(false)
   const [heroOpen, setHeroOpen] = useState(false)
   const [busyStock, setBusyStock] = useState<ReadonlySet<string>>(new Set())
   const lowCount = products.filter((p) => p.stock <= LOW_STOCK).length
+  const hiddenCount = products.filter((p) => p.active === false).length
 
   const title = editing ? 'Editar producto' : 'Añadir producto'
 
   async function refresh() {
     setError(null)
     try {
-      const [prods, cats] = await Promise.all([listProducts(), listCategories()])
+      const [prods, cats] = await Promise.all([listProducts({ all: true }), listCategories()])
       setProducts(prods)
       setCategories(cats.length > 0 ? cats : DEFAULT_CATEGORIES.map((c, i) => ({ id: c.id, name: c.name, position: i + 1 })))
     } catch (e) {
@@ -212,8 +241,25 @@ export function AdminPage() {
     const filtered =
       catFilter === 'all' ? products : products.filter((p) => getProductCategory(p) === catFilter)
     // Solo por número de referencia: agrupar por categoría hacía saltar del 12 al 25.
-    return sortProducts(lowOnly ? filtered.filter((p) => p.stock <= LOW_STOCK) : filtered, allCategories, false)
-  }, [products, allCategories, catFilter, lowOnly])
+    const shown = filtered
+      .filter((p) => !lowOnly || p.stock <= LOW_STOCK)
+      .filter((p) => !hiddenOnly || p.active === false)
+    return sortProducts(shown, allCategories, false)
+  }, [products, allCategories, catFilter, lowOnly, hiddenOnly])
+
+  async function onToggleActive(p: Product) {
+    setError(null)
+    setBusyStock((s) => new Set(s).add(p.id))
+    try {
+      const updated = await updateProduct(p.id, { active: p.active === false })
+      setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, ...updated, images: x.images, image_url: x.image_url } : x)))
+    } catch (e) {
+      await refresh()
+      setError(e instanceof Error ? e.message : 'Error al cambiar el estado')
+    } finally {
+      setBusyStock((s) => new Set([...s].filter((x) => x !== p.id)))
+    }
+  }
 
   async function onAdjustStock(id: string, delta: number) {
     setError(null)
@@ -501,6 +547,17 @@ export function AdminPage() {
           >
             Por reponer ({lowCount})
           </button>
+          <button
+            type="button"
+            aria-pressed={hiddenOnly}
+            onClick={() => setHiddenOnly((v) => !v)}
+            className={[
+              'rounded-xl px-3 py-2 text-xs font-bold transition duration-150 active:scale-[0.98]',
+              hiddenOnly ? 'bg-neutral-800 text-white' : 'bg-neutral-100 text-neutral-700 ring-1 ring-black/10',
+            ].join(' ')}
+          >
+            Desactivados ({hiddenCount})
+          </button>
         </div>
 
         {loading ? (
@@ -520,11 +577,12 @@ export function AdminPage() {
 
                 return (
                   <div key={p.id} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
-                    <div className="flex items-start gap-3">
+                    <div className={['flex items-start gap-3', p.active === false ? 'opacity-60' : ''].join(' ')}>
                       <ProductThumb product={p} />
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="text-sm font-semibold text-neutral-900">{p.name}</span>
+                          {p.active === false ? <HiddenBadge /> : null}
                           <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-el-strong">
                             {catName}
                           </span>
@@ -532,13 +590,14 @@ export function AdminPage() {
                         <div className="text-xs text-neutral-600 tabular-nums">{formatPrice(p.price)}</div>
                       </div>
                     </div>
-                    <div className="mt-3 flex items-center justify-between gap-3">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                       <StockControl
                         product={p}
                         busy={busyStock.has(p.id)}
                         onAdjust={(d) => void onAdjustStock(p.id, d)}
                       />
                       <div className="flex shrink-0 items-center gap-2">
+                        <ActiveButton product={p} busy={busyStock.has(p.id)} onToggle={() => void onToggleActive(p)} />
                         <Button onClick={() => openEdit(p)} className="px-3" type="button" aria-label={`Editar ${p.name}`}>
                           <Pencil className="h-4 w-4" />
                         </Button>
@@ -574,10 +633,13 @@ export function AdminPage() {
                     return (
                       <tr key={p.id} className="align-middle hover:bg-neutral-50/50 transition-colors">
                         <td className="px-4 py-3.5">
-                          <div className="flex items-center gap-3">
+                          <div className={['flex items-center gap-3', p.active === false ? 'opacity-60' : ''].join(' ')}>
                             <ProductThumb product={p} />
                             <div>
-                              <div className="font-bold text-neutral-900">{p.name}</div>
+                              <div className="flex flex-wrap items-center gap-1.5 font-bold text-neutral-900">
+                                {p.name}
+                                {p.active === false ? <HiddenBadge /> : null}
+                              </div>
                               {p.description ? (
                                 <div className="mt-0.5 line-clamp-1 text-xs text-neutral-600">{p.description}</div>
                               ) : null}
@@ -606,6 +668,7 @@ export function AdminPage() {
                         </td>
                         <td className="px-4 py-3.5 text-right">
                           <div className="flex items-center justify-end gap-2">
+                            <ActiveButton product={p} busy={busyStock.has(p.id)} onToggle={() => void onToggleActive(p)} />
                             <Button onClick={() => openEdit(p)} className="px-3" type="button">
                               <Pencil className="h-4 w-4 mr-1" />
                               Editar
@@ -624,7 +687,7 @@ export function AdminPage() {
 
             {rows.length === 0 ? (
               <div className="rounded-2xl bg-white p-12 text-center text-sm text-neutral-600 shadow-sm ring-1 ring-black/5">
-                {lowOnly ? 'Nada por reponer aquí.' : 'No hay productos en esta categoría. Puedes añadir o reasignar uno.'}
+                {hiddenOnly ? 'No hay productos desactivados.' : lowOnly ? 'Nada por reponer aquí.' : 'No hay productos en esta categoría. Puedes añadir o reasignar uno.'}
               </div>
             ) : null}
           </>
